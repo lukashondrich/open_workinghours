@@ -1,0 +1,8 @@
+{
+  "_comment": "Ad landing pages served at /go/<slug>. One entry per campaign variant. Never reuse a slug: Meta caches its link-check verdict per path. Slugs in 'retired' are blocked (older hand-written pages or past campaigns). /go/ig3 and /go/ig4 (second Instagram test) are still hand-written pages next to the generator; add them to 'retired' when those files are removed.",
+  "retired": ["ig", "ig2"],
+  "pages": [
+    {"slug": "ig5", "campaign": "ig-test-2026-12-donate", "playMedium": "ig5-landing", "note": "record ad C (individual only) — A/B against D"},
+    {"slug": "ig6", "campaign": "ig-test-2026-12-donate-b", "playMedium": "ig6-landing", "note": "record ad D (individual hook + donation turn)"}
+  ]
+}

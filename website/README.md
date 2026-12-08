@@ -23,7 +23,7 @@ Every route has a German counterpart under `/de/…`.
 | `/imprint` | German Impressum (legal) |
 | `/privacy-policy`, `/app-privacy-policy` | GDPR privacy policy |
 | `/dashboard` | Public dashboard - coverage map, progress, contact form |
-| `/go/*` | Ad landing hops (no `/de/` twin, `noindex`). Meta refuses ad destinations that resolve into the App Store and caches its verdict per path, so each paid campaign gets a fresh plain page here whose badge carries Apple's campaign link. No redirects, no auto-forward. See `project-mgmt/WORKSTREAMS.md` §9. |
+| `/go/*` | Ad landing hops (no `/de/` twin, `noindex`). Meta refuses ad destinations that resolve into the App Store and caches its verdict per path, so each paid campaign gets a fresh plain page here whose badge carries Apple's campaign link. No redirects, no auto-forward. Generated from `src/data/go-campaigns.json` by `src/pages/go/[slug].astro`; the page is deliberately bare (icon, name, one line), shows only the visitor's own store badge (the other store is a text link — the one exception to the both-badges rule below) and reports store-button taps to the backend's anonymous daily counter (`POST /go/tap`, no cookie, no identifier). See `project-mgmt/WORKSTREAMS.md` §9. |
 
 ## Development
 

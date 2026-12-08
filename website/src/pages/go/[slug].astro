@@ -1,0 +1,107 @@
+---
+// Ad landing hops, generated from src/data/go-campaigns.json (one entry per campaign variant).
+// Meta refuses a Traffic-ad destination that resolves into a store (error #1487810) and its link
+// check follows redirects and runs scripts. So each page is a plain 200 page with NO automatic
+// forward. The small inline script only decides which store button is shown first and largest
+// (by user agent); it never navigates. Never reuse a slug: Meta caches its verdict per path.
+import data from '../../data/go-campaigns.json';
+
+export function getStaticPaths() {
+  const seen = new Set<string>();
+  for (const p of data.pages) {
+    if (data.retired.includes(p.slug)) throw new Error(`/go/${p.slug} is retired — pick a fresh slug`);
+    if (seen.has(p.slug)) throw new Error(`/go/${p.slug} is listed twice`);
+    seen.add(p.slug);
+  }
+  return data.pages.map((p) => ({ params: { slug: p.slug }, props: p }));
+}
+
+const { slug: SLUG, campaign: CAMPAIGN, playMedium } = Astro.props as { slug: string; campaign: string; playMedium: string };
+// The visitor already chose "Download" in the ad. This page exists only because Meta refuses store
+// destinations, so it does one thing: hand over to the visitor's store. Icon, name, one line, one badge.
+// Anonymous tap counter (backend POST /go/tap): one number per day, page and store. No cookie,
+// no identifier; fired only when a store button is tapped. See backend/app/routers/landing.py.
+const TAP_URL = 'https://api.openworkinghours.org/go/tap';
+const STORE = `https://apps.apple.com/app/apple-store/id6755491395?pt=128304319&ct=${CAMPAIGN}&mt=8`;
+const PLAY = `https://play.google.com/store/apps/details?id=com.openworkinghours.mobileapp&utm_source=openworkinghours.org&utm_medium=${playMedium}&utm_campaign=${CAMPAIGN}`;
+// Link-card image for the ad (Meta reads og:image from the destination; without it the card
+// next to "Download" stays a blank square). Icon centred on a light field so any crop works.
+const OG_IMAGE = new URL('/og-go.png', Astro.site ?? 'https://openworkinghours.org').toString();
+const OG_TITLE = 'Open Working Hours – Überstunden automatisch erfassen';
+const OG_DESC = 'Kostenlos für iPhone und Android.';
+---
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Open Working Hours – für iPhone und Android</title>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={OG_TITLE} />
+    <meta property="og:description" content={OG_DESC} />
+    <meta property="og:image" content={OG_IMAGE} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={OG_IMAGE} />
+    <script is:inline>
+      (function () {
+        var ua = navigator.userAgent || '';
+        var os = /android/i.test(ua) ? 'android' : /iPhone|iPad|iPod/.test(ua) ? 'ios' : 'other';
+        document.documentElement.setAttribute('data-os', os);
+      })();
+    </script>
+    <style>
+      html, body { margin: 0; height: 100%; background: #F8F9FA; color: #1A1A1A;
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Helvetica, Arial, sans-serif; }
+      main { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+        text-align: center; padding: 24px; box-sizing: border-box; }
+      img.icon { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 12px 30px rgba(0,0,0,.14); }
+      h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.3px; margin: 18px 0 4px; }
+      p.line { font-size: 16px; color: #5F6D7E; margin: 0 0 26px; }
+      /* one action: the visitor's own store (official badge artwork, unmodified) */
+      .cta { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+      a.badge img { height: 64px; width: auto; display: block; }
+      html[data-os="ios"] a.badge.android, html[data-os="android"] a.badge.ios { display: none; }
+      /* what the ad didn't say and the visitor may still wonder — never a repeat of the ad's features */
+      .trust { margin: 20px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 14px; color: #5F6D7E; }
+      .trust li::before { content: "✓ "; color: #2E8B6B; font-weight: 700; }
+      .other { margin: 18px 0 0; font-size: 14px; }
+      .other a { color: #216950; }
+      html[data-os="ios"] .other .to-ios, html[data-os="android"] .other .to-android, html[data-os="other"] .other { display: none; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <img class="icon" src="/apple-touch-icon.png" alt="" width="96" height="96" />
+      <h1>Open Working Hours</h1>
+      <p class="line">Überstunden automatisch erfassen</p>
+      <div class="cta">
+        <a class="badge ios" data-store="ios" href={STORE} rel="noopener" aria-label="Im App Store laden">
+          <img src="/badges/app-store-de.svg" alt="Im App Store laden" />
+        </a>
+        <a class="badge android" data-store="android" href={PLAY} rel="noopener" aria-label="Jetzt bei Google Play">
+          <img src="/badges/google-play-de.png" alt="Jetzt bei Google Play" />
+        </a>
+      </div>
+      <ul class="trust">
+        <li>Kostenlos</li>
+        <li>Open Source</li>
+        <li>Unabhängig</li>
+      </ul>
+      <p class="other">
+        <a class="to-android" data-store="android" href={PLAY} rel="noopener">Auch für Android</a>
+        <a class="to-ios" data-store="ios" href={STORE} rel="noopener">Auch für iPhone</a>
+      </p>
+    </main>
+    <script is:inline define:vars={{ TAP_URL, SLUG }}>
+      // Counts the tap anonymously, then the link opens as usual. Never navigates, never blocks.
+      document.querySelectorAll('a[data-store]').forEach(function (a) {
+        a.addEventListener('click', function () {
+          try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG) + '&store=' + a.getAttribute('data-store')); } catch (e) {}
+        });
+      });
+    </script>
+  </body>
+</html>
