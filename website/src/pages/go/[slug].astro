@@ -18,7 +18,7 @@ export function getStaticPaths() {
 
 const { slug: SLUG, campaign: CAMPAIGN, playMedium } = Astro.props as { slug: string; campaign: string; playMedium: string };
 // The visitor already chose "Download" in the ad. This page exists only because Meta refuses store
-// destinations, so it does one thing: hand over to the visitor's store. Icon, name, one line, one badge.
+// destinations, so it does one thing: hand over to the visitor's store. Icon, name, one line (who it is for and what it does), one badge.
 // Anonymous tap counter (backend POST /go/tap): one number per day, page and store. No cookie,
 // no identifier; fired only when a store button is tapped. See backend/app/routers/landing.py.
 const TAP_URL = 'https://api.openworkinghours.org/go/tap';
@@ -76,7 +76,7 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
     <main>
       <img class="icon" src="/apple-touch-icon.png" alt="" width="96" height="96" />
       <h1>Open Working Hours</h1>
-      <p class="line">Überstunden automatisch erfassen</p>
+      <p class="line">Für Klinikpersonal: Überstunden automatisch erfassen</p>
       <div class="cta">
         <a class="badge ios" data-store="ios" href={STORE} rel="noopener" aria-label="Im App Store laden">
           <img src="/badges/app-store-de.svg" alt="Im App Store laden" />
