@@ -391,3 +391,20 @@ class InstitutionInquiry(Base):
     responded_at = Column(DateTime(timezone=True), nullable=True)
     status = Column(String(20), default="pending", nullable=False)  # pending, responded, archived
     notes = Column(Text, nullable=True)  # Internal notes for follow-up
+
+
+class LandingTap(Base):
+    """
+    Anonymous daily counter for taps on a store button on an ad landing page (/go/<slug>).
+    One row per day, page, store and event; only the count changes. No IP address, no user
+    agent, no identifier and no timestamp finer than the day is stored.
+    """
+    __tablename__ = "landing_taps"
+    __table_args__ = (UniqueConstraint("day", "slug", "store", "event", name="uq_landing_taps_key"),)
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    day = Column(Date, nullable=False, index=True)       # Europe/Berlin calendar day
+    slug = Column(String(32), nullable=False)            # e.g. "ig5"
+    store = Column(String(16), nullable=False)           # "ios" | "android"
+    event = Column(String(16), nullable=False)           # "tap"
+    count = Column(Integer, nullable=False, default=0)
