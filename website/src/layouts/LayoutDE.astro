@@ -11,7 +11,7 @@ const currentPath = Astro.url.pathname;
 
 const fullTitle = `${title} | Open Working Hours`;
 const canonical = new URL(currentPath, Astro.site);
-const ogImage = new URL('/og-download.png', Astro.site);
+const ogImage = new URL('/og-download-de.png', Astro.site);
 
 const normalized = currentPath.replace(/\/+$/, '') || '/';
 const isActive = (match: string) => normalized === match || normalized.startsWith(match + '/');
