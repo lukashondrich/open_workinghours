@@ -19,8 +19,8 @@ export function getStaticPaths() {
 const { slug: SLUG, campaign: CAMPAIGN, playMedium } = Astro.props as { slug: string; campaign: string; playMedium: string };
 // The visitor already chose "Download" in the ad. This page exists only because Meta refuses store
 // destinations, so it does one thing: hand over to the visitor's store. Icon, name, one line (who it is for and what it does), one badge.
-// Anonymous tap counter (backend POST /go/tap): one number per day, page and store. No cookie,
-// no identifier; fired only when a store button is tapped. See backend/app/routers/landing.py.
+// Anonymous counter (backend POST /go/tap): one number per day, page and store. No cookie, no
+// identifier. Fired when a store button is tapped, and once per page load as "<slug>-view". See backend/app/routers/landing.py.
 const TAP_URL = 'https://api.openworkinghours.org/go/tap';
 const STORE = `https://apps.apple.com/app/apple-store/id6755491395?pt=128304319&ct=${CAMPAIGN}&mt=8`;
 const PLAY = `https://play.google.com/store/apps/details?id=com.openworkinghours.mobileapp&utm_source=openworkinghours.org&utm_medium=${playMedium}&utm_campaign=${CAMPAIGN}`;
@@ -97,6 +97,13 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
     </main>
     <script is:inline define:vars={{ TAP_URL, SLUG }}>
       // Counts the tap anonymously, then the link opens as usual. Never navigates, never blocks.
+      // Anonymous page-load count, same counter: stored as "<slug>-view" per day and phone type.
+      // Tells us whether ad clickers arrive at all (taps alone cannot). Phones only.
+      (function () {
+        var os = document.documentElement.getAttribute('data-os');
+        if (os !== 'ios' && os !== 'android') return;
+        try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG + '-view') + '&store=' + os); } catch (e) {}
+      })();
       document.querySelectorAll('a[data-store]').forEach(function (a) {
         a.addEventListener('click', function () {
           try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG) + '&store=' + a.getAttribute('data-store')); } catch (e) {}
