@@ -3,6 +3,8 @@
   "retired": ["ig", "ig2"],
   "pages": [
     {"slug": "ig5", "campaign": "ig-test-2026-12-donate", "playMedium": "ig5-landing", "note": "record ad C (individual only) — A/B against D"},
-    {"slug": "ig6", "campaign": "ig-test-2026-12-donate-b", "playMedium": "ig6-landing", "note": "record ad D (individual hook + donation turn)"}
+    {"slug": "ig6", "campaign": "ig-test-2026-12-donate-b", "playMedium": "ig6-landing", "note": "record ad D (individual hook + donation turn)"},
+    {"slug": "ig7", "campaign": "ig-test-2026-12-stance", "playMedium": "ig7-landing", "note": "standpoint ad 'Die Klinik rechnet mit deinen Überstunden' — against ig8"},
+    {"slug": "ig8", "campaign": "ig-test-2026-12-stance-b", "playMedium": "ig8-landing", "note": "standpoint ad 'Niemand sollte 24 Stunden am Stück arbeiten'"}
   ]
 }
