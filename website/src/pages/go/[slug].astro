@@ -16,7 +16,12 @@ export function getStaticPaths() {
   return data.pages.map((p) => ({ params: { slug: p.slug }, props: p }));
 }
 
-const { slug: SLUG, campaign: CAMPAIGN, playMedium } = Astro.props as { slug: string; campaign: string; playMedium: string };
+const { slug: SLUG, campaign: CAMPAIGN, playMedium, headline, lead } = Astro.props as { slug: string; campaign: string; playMedium: string; headline?: string[]; lead?: string };
+// Long layout (2026-12-12): visitors from an ad that opens with a position arrived without knowing this is an
+// app and left (19 visits, 0 store taps on the bare page). The page now repeats the ad's sentence, says what the
+// app does about it in three steps and shows the app. Pages without `headline` keep the bare layout.
+const LONG = Array.isArray(headline) && headline.length > 0;
+const STEPS = (data as { steps?: string[][] }).steps ?? [];
 // The visitor already chose "Download" in the ad. This page exists only because Meta refuses store
 // destinations, so it does one thing: hand over to the visitor's store. Icon, name, one line (who it is for and what it does), one badge.
 // Anonymous counter (backend POST /go/tap): one number per day, page and store. No cookie, no
@@ -70,9 +75,59 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
       .other { margin: 18px 0 0; font-size: 14px; }
       .other a { color: #216950; }
       html[data-os="ios"] .other .to-ios, html[data-os="android"] .other .to-android, html[data-os="other"] .other { display: none; }
+      /* long layout */
+      main.long { justify-content: flex-start; padding: 28px 22px 40px; max-width: 520px; margin: 0 auto; }
+      main.long .brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; color: #5F6D7E; margin: 0 0 22px; }
+      main.long .brand img { width: 36px; height: 36px; border-radius: 9px; }
+      main.long h1 { font-size: 27px; line-height: 1.2; letter-spacing: -0.4px; margin: 0 0 12px; }
+      main.long h1 span { display: block; }
+      main.long h1 span + span { color: #E07A00; }
+      main.long p.line { font-size: 18px; color: #1A1A1A; margin: 0 0 22px; }
+      main.long ol.steps { list-style: none; counter-reset: step; margin: 30px 0 0; padding: 0; text-align: left; width: 100%; }
+      main.long ol.steps li { counter-increment: step; position: relative; padding: 0 0 18px 46px; font-size: 15px; line-height: 1.4; color: #5F6D7E; }
+      main.long ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 16px; background: #2E8B6B; color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+      main.long ol.steps b { display: block; font-size: 17px; color: #1A1A1A; margin-bottom: 2px; }
+      main.long .shot { width: 100%; max-width: 300px; margin: 10px 0 26px; border-radius: 28px; border: 6px solid #1A1A1A; overflow: hidden; box-shadow: 0 16px 36px rgba(0,0,0,.16); box-sizing: border-box; }
+      main.long .shot img { display: block; width: 100%; height: auto; }
     </style>
   </head>
   <body>
+    {LONG ? (
+    <main class="long">
+      <p class="brand"><img src="/apple-touch-icon.png" alt="" width="36" height="36" />Open Working Hours</p>
+      <h1>{headline!.map((l) => <span>{l}</span>)}</h1>
+      <p class="line">{lead}</p>
+      <div class="cta">
+        <a class="badge ios" data-store="ios" href={STORE} rel="noopener" aria-label="Im App Store laden">
+          <img src="/badges/app-store-de.svg" alt="Im App Store laden" />
+        </a>
+        <a class="badge android" data-store="android" href={PLAY} rel="noopener" aria-label="Jetzt bei Google Play">
+          <img src="/badges/google-play-de.png" alt="Jetzt bei Google Play" />
+        </a>
+      </div>
+      <ol class="steps">
+        {STEPS.map(([title, text]) => <li><b>{title}</b>{text}</li>)}
+      </ol>
+      <div class="shot"><img src="/go/month-de.jpg" alt="Monatsansicht der App mit Überstunden" width="717" height="1434" loading="lazy" /></div>
+      <div class="cta">
+        <a class="badge ios" data-store="ios" href={STORE} rel="noopener" aria-label="Im App Store laden">
+          <img src="/badges/app-store-de.svg" alt="Im App Store laden" />
+        </a>
+        <a class="badge android" data-store="android" href={PLAY} rel="noopener" aria-label="Jetzt bei Google Play">
+          <img src="/badges/google-play-de.png" alt="Jetzt bei Google Play" />
+        </a>
+      </div>
+      <ul class="trust">
+        <li>Kostenlos</li>
+        <li>Open Source</li>
+        <li>Unabhängig</li>
+      </ul>
+      <p class="other">
+        <a class="to-android" data-store="android" href={PLAY} rel="noopener">Auch für Android</a>
+        <a class="to-ios" data-store="ios" href={STORE} rel="noopener">Auch für iPhone</a>
+      </p>
+    </main>
+    ) : (
     <main>
       <img class="icon" src="/apple-touch-icon.png" alt="" width="96" height="96" />
       <h1>Open Working Hours</h1>
@@ -95,6 +150,7 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
         <a class="to-ios" data-store="ios" href={STORE} rel="noopener">Auch für iPhone</a>
       </p>
     </main>
+    )}
     <script is:inline define:vars={{ TAP_URL, SLUG }}>
       // Counts the tap anonymously, then the link opens as usual. Never navigates, never blocks.
       // Anonymous page-load count, same counter: stored as "<slug>-view" per day and phone type.
@@ -103,6 +159,12 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
         var os = document.documentElement.getAttribute('data-os');
         if (os !== 'ios' && os !== 'android') return;
         try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG + '-view') + '&store=' + os); } catch (e) {}
+        // Third anonymous count, "<slug>-stay": the page was still open and visible after 5 seconds.
+        // Separates visitors who leave at once from those who read and still don't tap.
+        setTimeout(function () {
+          if (document.visibilityState !== 'visible') return;
+          try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG + '-stay') + '&store=' + os); } catch (e) {}
+        }, 5000);
       })();
       document.querySelectorAll('a[data-store]').forEach(function (a) {
         a.addEventListener('click', function () {
