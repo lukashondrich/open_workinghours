@@ -8,7 +8,9 @@
     {"slug": "ig5", "campaign": "ig-test-2026-12-donate", "playMedium": "ig5-landing", "note": "record ad C (individual only) — A/B against D"},
     {"slug": "ig6", "campaign": "ig-test-2026-12-donate-b", "playMedium": "ig6-landing", "note": "record ad D (individual hook + donation turn)"},
     {"slug": "ig7", "campaign": "ig-test-2026-12-stance", "playMedium": "ig7-landing", "note": "standpoint ad 'Die Klinik rechnet mit deinen Überstunden' — against ig8", "headline": [ "Die Klinik rechnet mit deinen Überstunden.", "Sie zählt sie nur nicht." ], "lead": "Mit Open Working Hours zählst du sie selbst."},
-    {"slug": "ig8", "campaign": "ig-test-2026-12-stance-b", "playMedium": "ig8-landing", "note": "standpoint ad 'Niemand sollte 24 Stunden am Stück arbeiten'", "headline": [ "Niemand sollte 24 Stunden am Stück arbeiten." ], "lead": "Mit Open Working Hours hältst du fest, wie lange du wirklich arbeitest."}
+    {"slug": "ig8", "campaign": "ig-test-2026-12-stance-b", "playMedium": "ig8-landing", "note": "standpoint ad 'Niemand sollte 24 Stunden am Stück arbeiten'", "headline": [ "Niemand sollte 24 Stunden am Stück arbeiten." ], "lead": "Mit Open Working Hours hältst du fest, wie lange du wirklich arbeitest."},
+    {"slug": "ig9", "campaign": "ig-test-2026-12-stance-slow-map", "playMedium": "ig9-landing", "note": "'Die Klinik' slow cut, guided map ending — same page as ig7", "headline": ["Die Klinik rechnet mit deinen Überstunden.", "Sie zählt sie nur nicht."], "lead": "Mit Open Working Hours zählst du sie selbst."},
+    {"slug": "ig10", "campaign": "ig-test-2026-12-stance-slow-steps", "playMedium": "ig10-landing", "note": "'Die Klinik' slow cut, three-steps ending — same page as ig7", "headline": ["Die Klinik rechnet mit deinen Überstunden.", "Sie zählt sie nur nicht."], "lead": "Mit Open Working Hours zählst du sie selbst."}
   ],
   "steps": [
     [
