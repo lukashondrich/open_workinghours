@@ -16,27 +16,29 @@ interface Hospital {
 
 interface Props {
   locale?: 'en' | 'de';
-  /** Optional per-state status override (GeoJSON ids, e.g. 'DE-BE'): 0 none, 1 building, 2 threshold reached. */
+  /** Optional per-state band override (GeoJSON ids, e.g. 'DE-BE'): 0 none, 1 = 1–4, 2 = 5–19, 3 = 20+ registered. */
   coverage?: CoverageData;
 }
 
 const labels = {
   en: {
-    hospital: 'Hospital',
-    noData: 'No data yet',
-    building: 'Building (1–4)',
-    available: 'Available (5+)',
+    hospital: 'Hospitals',
+    noData: 'No one yet',
+    band1: '1–4 registered',
+    band2: '5–19 registered',
+    band3: '20+ registered',
   },
   de: {
     hospital: 'Krankenhäuser',
-    noData: 'Keine Daten',
-    building: 'Im Aufbau (1–4)',
-    available: 'Freigeschaltet (5+)',
+    noData: 'Noch niemand',
+    band1: '1–4 registriert',
+    band2: '5–19 registriert',
+    band3: '20+ registriert',
   },
 };
 
 interface CoverageData {
-  [stateCode: string]: number; // 0 = no data, 1 = building, 2 = available
+  [stateCode: string]: number; // registered users per state as a band: 0 = none, 1 = 1–4, 2 = 5–19, 3 = 20+
 }
 
 // Map German state names to codes used in GeoJSON
@@ -62,17 +64,20 @@ const stateNameToCode: { [name: string]: string } = {
 // Colors from spec
 const colors = {
   noData: '#D6D3D1',     // Stone-300
-  building: '#FBBF24',   // Amber-400
-  available: '#2E8B6B',  // brand teal-500 (matches --color-teal-500)
-  hospitalDot: '#44403C',  // Stone-700 — neutral, distinct from the teal "threshold reached" fill
+  // One count in three bands → one hue, light to dark (tints of the brand teal #2E8B6B).
+  band1: '#B6D6CB',      // 35 % brand
+  band2: '#77B49F',      // 65 % brand
+  band3: '#2E8B6B',      // brand teal-500 (matches --color-teal-500)
+  hospitalDot: '#44403C',  // Stone-700 — neutral, distinct from the teal fills
   hospitalHover: '#1C1917', // Stone-900
   border: '#A8A29E',     // Stone-400
 };
 
 function getStateColor(status: number): string {
   switch (status) {
-    case 2: return colors.available;
-    case 1: return colors.building;
+    case 3: return colors.band3;
+    case 2: return colors.band2;
+    case 1: return colors.band1;
     default: return colors.noData;
   }
 }
@@ -90,7 +95,7 @@ export default function InteractiveMap({ locale = 'en', coverage: coverageProp }
     Object.values(stateNameToCode).forEach(code => {
       data[code] = 0; // No data
     });
-    data['DE-BE'] = 1; // Berlin = building (1-10)
+    data['DE-BE'] = 1; // placeholder until the page passes real bands via the coverage prop
     return { ...data, ...(coverageProp ?? {}) };
   });
 
@@ -281,12 +286,16 @@ export default function InteractiveMap({ locale = 'en', coverage: coverageProp }
           <span>{t.noData}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-4 h-3 rounded-sm shrink-0" style={{ backgroundColor: colors.building }} />
-          <span>{t.building}</span>
+          <span className="w-4 h-3 rounded-sm shrink-0" style={{ backgroundColor: colors.band1 }} />
+          <span>{t.band1}</span>
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-4 h-3 rounded-sm shrink-0" style={{ backgroundColor: colors.available }} />
-          <span>{t.available}</span>
+          <span className="w-4 h-3 rounded-sm shrink-0" style={{ backgroundColor: colors.band2 }} />
+          <span>{t.band2}</span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="w-4 h-3 rounded-sm shrink-0" style={{ backgroundColor: colors.band3 }} />
+          <span>{t.band3}</span>
         </div>
       </div>
     </div>

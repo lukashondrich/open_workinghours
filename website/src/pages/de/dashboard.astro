@@ -10,13 +10,13 @@ const API_BASE = import.meta.env.PUBLIC_API_URL || 'https://api.openworkinghours
 const stats = {
   contributors: '60+',
   statesRepresented: 14,
-  hospitals: 17,
+  hospitals: 18,
   weeksBand: '40+',
   statsPublished: 0,
   since: 'August 2026',
-  // GeoJSON ids → 0 none, 1 building (1–4), 2 threshold reached (5+)
+  // GeoJSON ids → registered users as a band: 0 none, 1 = 1–4, 2 = 5–19, 3 = 20+
   coverage: {
-    'DE-BE': 2, 'DE-BY': 2,
+    'DE-BE': 3, 'DE-BY': 2,
     'DE-BW': 1, 'DE-HE': 1, 'DE-SN': 1, 'DE-HH': 1, 'DE-NW': 1, 'DE-TH': 1, 'DE-BB': 1,
     'DE-HB': 1, 'DE-NI': 1, 'DE-RP': 1, 'DE-SH': 1, 'DE-ST': 1,
   },
