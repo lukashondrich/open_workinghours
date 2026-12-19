@@ -12,7 +12,7 @@ import type {
 // ---------------------------------------------------------------------------
 
 export const PROFESSIONS: LabeledOption<Profession>[] = [
-  { value: 'physician', labelEn: 'Physician', labelDe: 'Ärzt:in' },
+  { value: 'physician', labelEn: 'Physician', labelDe: 'Ärzt*in' },
   { value: 'nurse', labelEn: 'Nurse', labelDe: 'Pflegekraft' },
   { value: 'other', labelEn: 'Other', labelDe: 'Sonstige' },
 ];

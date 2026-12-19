@@ -15,6 +15,7 @@ import {
   Alert,
   AccessibilityInfo,
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -53,6 +54,7 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
   // Changing the key re-mounts the code field, which (with autoFocus) puts the cursor back in it.
   const [codeFieldKey, setCodeFieldKey] = useState(0);
   const submitting = useRef(false);
+  const scrollRef = useRef<ScrollView>(null);
 
   // Come back to the code field if a code was requested recently (app closed while reading mail).
   useEffect(() => {
@@ -90,6 +92,16 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
     setResent(false);
     PendingCodeStore.clear();
   }, []);
+
+  // On the code step the opened keyboard would hide "E-Mail-Adresse ändern" / "Code erneut senden"
+  // below the button: scroll them into view whenever the keyboard appears.
+  useEffect(() => {
+    if (!codeSent) return;
+    const sub = Keyboard.addListener('keyboardDidShow', () => {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    });
+    return () => sub.remove();
+  }, [codeSent]);
 
   // Android back: code step → email step → welcome (instead of closing the app).
   useEffect(() => {
@@ -201,7 +213,7 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
           {/* Wait for a possibly pending code step before showing (and focusing) the email field. */}
           {!restoring && (

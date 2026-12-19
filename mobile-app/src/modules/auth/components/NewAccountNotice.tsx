@@ -18,7 +18,12 @@ export default function NewAccountNotice({ text, onChooseOtherSignIn }: NewAccou
   return (
     <View style={styles.notice} accessible={false} collapsable={false}>
       <Text style={styles.noticeText}>{text}</Text>
-      <Button variant="ghost" onPress={onChooseOtherSignIn} testID="choose-other-signin-button">
+      <Button
+        variant="ghost"
+        onPress={onChooseOtherSignIn}
+        testID="choose-other-signin-button"
+        style={styles.button}
+      >
         {t('auth.register.chooseOtherSignIn')}
       </Button>
     </View>
@@ -29,6 +34,11 @@ const styles = StyleSheet.create({
   notice: {
     marginBottom: spacing.xl,
     alignItems: 'flex-start',
+  },
+  // ghost buttons carry horizontal padding; here the label should line up with the text above
+  button: {
+    paddingHorizontal: 0,
+    alignSelf: 'flex-start',
   },
   noticeText: {
     fontSize: fontSize.sm,

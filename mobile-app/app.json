@@ -16,7 +16,7 @@
       "supportsTablet": false,
       "usesAppleSignIn": true,
       "bundleIdentifier": "com.openworkinghours.mobileapp",
-      "buildNumber": "78",
+      "buildNumber": "79",
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -104,7 +104,7 @@
     },
     "android": {
       "package": "com.openworkinghours.mobileapp",
-      "versionCode": 12,
+      "versionCode": 13,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundImage": "./assets/adaptive-icon-background.png",
