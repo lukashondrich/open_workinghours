@@ -23,6 +23,14 @@ and the console markers ("Location setup complete", "Form testIDs", …).
    then `adb wait-for-device` and poll `adb shell getprop sys.boot_completed`
    until `1`.
 
+1b. **Google Maps key — required when `android/` is generated fresh** (`npx expo prebuild -p android`,
+   e.g. in a worktree): `app.config.js` writes `GOOGLE_MAPS_API_KEY` from the environment into the
+   manifest at prebuild time. Without it the APK builds fine but crashes on every map screen
+   (`IllegalStateException: API key not found` in `MapView.onCreate`) → location + manual-session fail
+   (12 failures, 2026-12-19). The key exists only as an EAS secret; keep a copy in the gitignored
+   `mobile-app/.env` and prebuild with `set -a && source .env && set +a && npx expo prebuild -p android --clean`.
+   Check: `grep -c geo.API_KEY android/app/src/main/AndroidManifest.xml` → 1.
+
 2. **Build the APK — TEST_MODE must be in the env of the GRADLE call** (it is
    baked into the JS bundle at build time):
    `cd mobile-app/android && TEST_MODE=true JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" ./gradlew assembleRelease -x lint`
