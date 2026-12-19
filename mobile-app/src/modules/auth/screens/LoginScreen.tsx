@@ -1,6 +1,7 @@
 /**
- * LoginScreen - For existing users to log in
- * Flow: Email → Request code → Enter code → Login
+ * LoginScreen — the one email flow ("Weiter mit E-Mail") for everyone.
+ * Flow: Email → Request code → Enter code → logged in (account exists)
+ *       or → profile form via onNewAccount (new address; see utils/loginError.ts).
  */
 
 import React, { useState } from 'react';
@@ -18,13 +19,15 @@ import { Button, Input } from '@/components/ui';
 import { useAuth } from '@/lib/auth/auth-context';
 import { AuthService } from '../services/AuthService';
 import { t } from '@/lib/i18n';
+import { classifyLoginError } from '../utils/loginError';
 
 interface LoginScreenProps {
   email: string;
-  onRegisterPress: () => void;
+  /** Valid code for an address without an account: continue to the profile form with this email. */
+  onNewAccount: (email: string) => void;
 }
 
-export default function LoginScreen({ email: initialEmail, onRegisterPress }: LoginScreenProps) {
+export default function LoginScreen({ email: initialEmail, onNewAccount }: LoginScreenProps) {
   const { signIn } = useAuth();
   const [email, setEmail] = useState(initialEmail);
   const [code, setCode] = useState('');
@@ -70,18 +73,19 @@ export default function LoginScreen({ email: initialEmail, onRegisterPress }: Lo
 
       const errorMessage = error instanceof Error ? error.message : 'Unknown error';
 
-      // Check for specific error cases
-      if (errorMessage.includes('not found') || errorMessage.includes('register first')) {
-        Alert.alert(
-          t('auth.login.accountNotFound'),
-          t('auth.login.accountNotFoundMessage'),
-          [
-            { text: t('common.cancel'), style: 'cancel' },
-            { text: t('auth.login.register'), onPress: onRegisterPress },
-          ]
-        );
-      } else {
-        Alert.alert(t('auth.login.loginFailed'), errorMessage);
+      switch (classifyLoginError(errorMessage)) {
+        case 'new_account':
+          // The code was valid and is now confirmed: go straight to the profile form.
+          onNewAccount(email.trim().toLowerCase());
+          break;
+        case 'invalid_code':
+          Alert.alert(t('auth.login.loginFailed'), t('auth.login.invalidCodeMessage'));
+          break;
+        case 'expired':
+          Alert.alert(t('auth.login.loginFailed'), t('auth.login.codeExpiredMessage'));
+          break;
+        default:
+          Alert.alert(t('auth.login.loginFailed'), errorMessage);
       }
     } finally {
       setLoading(false);
@@ -131,6 +135,9 @@ export default function LoginScreen({ email: initialEmail, onRegisterPress }: Lo
                 placeholder={t('auth.login.codePlaceholder')}
                 value={code}
                 onChangeText={setCode}
+                keyboardType="number-pad"
+                textContentType="oneTimeCode"
+                autoComplete="one-time-code"
                 autoCapitalize="none"
                 autoCorrect={false}
                 editable={!loading}
@@ -171,17 +178,6 @@ export default function LoginScreen({ email: initialEmail, onRegisterPress }: Lo
               </View>
             </>
           )}
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>{t('auth.login.noAccount')}</Text>
-            <Button
-              variant="ghost"
-              onPress={onRegisterPress}
-              disabled={loading}
-            >
-              {t('auth.login.register')}
-            </Button>
-          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -221,16 +217,5 @@ const styles = StyleSheet.create({
   linkContainer: {
     alignItems: 'center',
     marginTop: spacing.md,
-  },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: spacing.xxxl,
-    gap: spacing.sm,
-  },
-  footerText: {
-    fontSize: fontSize.sm,
-    color: colors.text.secondary,
   },
 });

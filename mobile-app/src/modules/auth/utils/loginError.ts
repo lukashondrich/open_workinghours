@@ -1,0 +1,18 @@
+/**
+ * Classify the error text of POST /auth/login (AuthService.login throws `new Error(detail)`).
+ *
+ * The email flow is one flow for everyone ("Weiter mit E-Mail"): request a code, enter it,
+ * then either log in (account exists) or continue to the profile form (new address).
+ * A valid code for an address without an account answers 404 "… Please register first."
+ * (backend since 2026-12-19); the login has then already marked the code as confirmed,
+ * which is exactly what POST /auth/register requires, so no second code is needed.
+ */
+export type LoginErrorKind = 'new_account' | 'invalid_code' | 'expired' | 'other';
+
+export function classifyLoginError(message: string): LoginErrorKind {
+  const m = message.toLowerCase();
+  if (m.includes('register first') || m.includes('not found')) return 'new_account';
+  if (m.includes('expired')) return 'expired';
+  if (m.includes('invalid verification code') || m.includes('invalid code')) return 'invalid_code';
+  return 'other';
+}

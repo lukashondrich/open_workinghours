@@ -70,6 +70,7 @@ export const en = {
     verifyEmail: 'Verify Email',
     createAccount: 'Create Account',
     logIn: 'Log In',
+    continueWithEmail: 'Continue with Email',
     completeSetup: 'Complete Setup',
     back: 'Back',
   },
@@ -272,19 +273,17 @@ export const en = {
   // Authentication screens
   auth: {
     login: {
-      title: 'Welcome Back',
-      subtitle: 'Log in to continue tracking hours',
+      title: 'Welcome',
+      subtitle: "We'll email you a code. New here? You'll set up your profile next.",
       emailLabel: 'Email Address',
       emailPlaceholder: 'your.email@example.com',
       sendCode: 'Send Verification Code',
       codeSent: 'Code sent to {{email}}',
       codeLabel: 'Verification Code',
       codePlaceholder: 'Enter verification code',
-      logIn: 'Log In',
+      logIn: 'Continue',
       changeEmail: 'Change email address',
       resendCode: 'Resend code',
-      noAccount: "Don't have an account?",
-      register: 'Register',
       // Alerts
       emailRequired: 'Email required',
       emailRequiredMessage: 'Please enter your email address',
@@ -293,9 +292,9 @@ export const en = {
       failedToSendCode: 'Failed to send code',
       codeRequired: 'Code required',
       codeRequiredMessage: 'Please enter the verification code from your email',
-      accountNotFound: 'Account not found',
-      accountNotFoundMessage: 'No account found with this email. Please register first.',
       loginFailed: 'Login failed',
+      invalidCodeMessage: "That code doesn't match. Please check it or request a new one.",
+      codeExpiredMessage: 'This code has expired. Please request a new one.',
     },
     register: {
       title: 'Create Account',

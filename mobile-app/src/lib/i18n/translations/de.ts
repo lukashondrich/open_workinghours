@@ -70,6 +70,7 @@ export const de = {
     verifyEmail: 'E-Mail bestätigen',
     createAccount: 'Konto erstellen',
     logIn: 'Anmelden',
+    continueWithEmail: 'Mit E-Mail fortfahren',
     completeSetup: 'Einrichtung abschließen',
     back: 'Zurück',
   },
@@ -272,19 +273,17 @@ export const de = {
   // Authentication screens
   auth: {
     login: {
-      title: 'Willkommen zurück',
-      subtitle: 'Melde dich an, um die Zeiterfassung fortzusetzen',
+      title: 'Willkommen',
+      subtitle: 'Wir schicken dir einen Code per E-Mail. Neu hier? Danach legst du dein Profil an.',
       emailLabel: 'E-Mail-Adresse',
       emailPlaceholder: 'deine.email@beispiel.de',
       sendCode: 'Bestätigungscode senden',
       codeSent: 'Code gesendet an {{email}}',
       codeLabel: 'Bestätigungscode',
       codePlaceholder: 'Bestätigungscode eingeben',
-      logIn: 'Anmelden',
+      logIn: 'Weiter',
       changeEmail: 'E-Mail-Adresse ändern',
       resendCode: 'Code erneut senden',
-      noAccount: 'Noch kein Konto?',
-      register: 'Registrieren',
       // Alerts
       emailRequired: 'E-Mail erforderlich',
       emailRequiredMessage: 'Bitte gib deine E-Mail-Adresse ein',
@@ -293,9 +292,9 @@ export const de = {
       failedToSendCode: 'Code konnte nicht gesendet werden',
       codeRequired: 'Code erforderlich',
       codeRequiredMessage: 'Bitte gib den Bestätigungscode aus deiner E-Mail ein',
-      accountNotFound: 'Konto nicht gefunden',
-      accountNotFoundMessage: 'Kein Konto mit dieser E-Mail gefunden. Bitte registriere dich zuerst.',
       loginFailed: 'Anmeldung fehlgeschlagen',
+      invalidCodeMessage: 'Der Code stimmt nicht. Bitte prüfe ihn oder fordere einen neuen an.',
+      codeExpiredMessage: 'Der Code ist abgelaufen. Bitte fordere einen neuen an.',
     },
     register: {
       title: 'Konto erstellen',
