@@ -11,14 +11,18 @@ import { useAuth } from '@/lib/auth/auth-context';
 import { AuthService } from '../services/AuthService';
 import { t } from '@/lib/i18n';
 import ProfileForm from '../components/ProfileForm';
+import NewAccountNotice from '../components/NewAccountNotice';
 import type { ProfileFormData } from '../components/ProfileForm';
 
 interface SocialRegistrationScreenProps {
   socialRegistrationToken: string;
+  /** Back to the welcome screen (email or the other provider) */
+  onChooseOtherSignIn: () => void;
 }
 
 export default function SocialRegistrationScreen({
   socialRegistrationToken,
+  onChooseOtherSignIn,
 }: SocialRegistrationScreenProps) {
   const { signIn } = useAuth();
 
@@ -44,6 +48,12 @@ export default function SocialRegistrationScreen({
     <ProfileForm
       onSubmit={handleSubmit}
       submitLabel={t('auth.register.completeSetup') || 'Complete Setup'}
+      notice={
+        <NewAccountNotice
+          text={t('auth.register.newSocialAccountNotice')}
+          onChooseOtherSignIn={onChooseOtherSignIn}
+        />
+      }
     />
   );
 }

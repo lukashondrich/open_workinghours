@@ -2,14 +2,18 @@
  * LoginScreen — the one email flow ("Weiter mit E-Mail") for everyone.
  * Flow: Email → Request code → Enter code → logged in (account exists)
  *       or → profile form via onNewAccount (new address; see utils/loginError.ts).
+ *
+ * A code step in progress survives leaving the app (PendingCodeStore, 15 min), and the
+ * Android back button steps back (code → email → welcome) instead of closing the app.
  */
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   Alert,
+  BackHandler,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -17,78 +21,160 @@ import {
 import { colors, spacing, fontSize, fontWeight } from '@/theme';
 import { Button, Input } from '@/components/ui';
 import { useAuth } from '@/lib/auth/auth-context';
+import { isTestMode } from '@/lib/testing/mockApi';
 import { AuthService } from '../services/AuthService';
+import { PendingCodeStore } from '../services/PendingCodeStore';
 import { t } from '@/lib/i18n';
-import { classifyLoginError } from '../utils/loginError';
+import { classifyLoginError, isPlausibleEmail } from '../utils/loginError';
+
+const CODE_LENGTH = 6;
+const RESEND_COOLDOWN_MS = 30 * 1000;
 
 interface LoginScreenProps {
   email: string;
   /** Valid code for an address without an account: continue to the profile form with this email. */
   onNewAccount: (email: string) => void;
+  /** Leave the email flow (back to the welcome screen). */
+  onBack: () => void;
 }
 
-export default function LoginScreen({ email: initialEmail, onNewAccount }: LoginScreenProps) {
+export default function LoginScreen({ email: initialEmail, onNewAccount, onBack }: LoginScreenProps) {
   const { signIn } = useAuth();
   const [email, setEmail] = useState(initialEmail);
+  const [emailError, setEmailError] = useState<string | undefined>();
   const [code, setCode] = useState('');
   const [codeSent, setCodeSent] = useState(false);
+  const [resent, setResent] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [cooldownUntil, setCooldownUntil] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
+  const submitting = useRef(false);
 
-  const handleSendCode = async () => {
-    if (!email.trim()) {
-      Alert.alert(t('auth.login.emailRequired'), t('auth.login.emailRequiredMessage'));
+  // Come back to the code field if a code was requested recently (app closed while reading mail).
+  useEffect(() => {
+    let active = true;
+    PendingCodeStore.load().then((pending) => {
+      if (!active || !pending) return;
+      setEmail(pending.email);
+      setCodeSent(true);
+      setCooldownUntil(pending.sentAt + RESEND_COOLDOWN_MS);
+      setNow(Date.now());
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Countdown for "Code erneut senden".
+  useEffect(() => {
+    if (cooldownUntil <= Date.now()) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, [cooldownUntil]);
+  const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
+
+  const backToEmailStep = useCallback(() => {
+    setCodeSent(false);
+    setCode('');
+    setResent(false);
+    PendingCodeStore.clear();
+  }, []);
+
+  // Android back: code step → email step → welcome (instead of closing the app).
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (codeSent) backToEmailStep();
+      else onBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [codeSent, backToEmailStep, onBack]);
+
+  const handleSendCode = async (isResend = false) => {
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setEmailError(t('auth.login.emailRequiredMessage'));
       return;
     }
+    if (!isPlausibleEmail(trimmed)) {
+      setEmailError(t('auth.login.invalidEmailMessage'));
+      return;
+    }
+    setEmailError(undefined);
 
     try {
       setLoading(true);
-      await AuthService.requestVerificationCode(email.trim());
+      await AuthService.requestVerificationCode(trimmed);
+      const sentAt = Date.now();
       setCodeSent(true);
-      Alert.alert(t('auth.login.codeSentTitle'), t('auth.login.codeSentMessage'));
+      setResent(isResend);
+      setNow(sentAt);
+      setCooldownUntil(sentAt + RESEND_COOLDOWN_MS);
+      PendingCodeStore.save(trimmed);
     } catch (error) {
-      Alert.alert(t('auth.login.failedToSendCode'), error instanceof Error ? error.message : 'Unknown error');
+      console.error('[LoginScreen] Sending code failed:', error);
+      const message = error instanceof Error ? error.message : '';
+      Alert.alert(
+        t('auth.login.failedToSendCode'),
+        classifyLoginError(message) === 'rate_limited'
+          ? t('auth.login.rateLimitedMessage')
+          : t('auth.login.genericErrorMessage'),
+      );
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogin = async () => {
-    if (!code.trim()) {
+  const handleLogin = async (codeValue: string = code) => {
+    if (submitting.current) return;
+    const trimmedCode = codeValue.trim();
+    if (!trimmedCode) {
       Alert.alert(t('auth.login.codeRequired'), t('auth.login.codeRequiredMessage'));
       return;
     }
 
+    submitting.current = true;
     try {
       setLoading(true);
-
-      // Login returns JWT token + user info
-      const result = await AuthService.login(email.trim(), code.trim());
-
-      // Save auth state
+      const result = await AuthService.login(email.trim(), trimmedCode);
+      await PendingCodeStore.clear();
       await signIn(result.user, result.token, result.expiresAt);
-
       // Navigation to main app happens automatically via AuthContext state change
     } catch (error) {
       console.error('[LoginScreen] Login failed:', error);
-
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+      const errorMessage = error instanceof Error ? error.message : '';
 
       switch (classifyLoginError(errorMessage)) {
         case 'new_account':
           // The code was valid and is now confirmed: go straight to the profile form.
+          await PendingCodeStore.clear();
           onNewAccount(email.trim().toLowerCase());
           break;
         case 'invalid_code':
-          Alert.alert(t('auth.login.loginFailed'), t('auth.login.invalidCodeMessage'));
+          Alert.alert(t('auth.login.invalidCodeTitle'), t('auth.login.invalidCodeMessage'));
           break;
         case 'expired':
-          Alert.alert(t('auth.login.loginFailed'), t('auth.login.codeExpiredMessage'));
+          Alert.alert(t('auth.login.codeExpiredTitle'), t('auth.login.codeExpiredMessage'));
+          break;
+        case 'rate_limited':
+          Alert.alert(t('auth.login.loginFailed'), t('auth.login.rateLimitedMessage'));
           break;
         default:
-          Alert.alert(t('auth.login.loginFailed'), errorMessage);
+          Alert.alert(t('auth.login.loginFailed'), t('auth.login.genericErrorMessage'));
       }
     } finally {
+      submitting.current = false;
       setLoading(false);
+    }
+  };
+
+  const handleCodeChange = (value: string) => {
+    const digits = value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+    setCode(digits);
+    // Submit as soon as the code is complete (typed or autofilled from Mail). Not in TEST_MODE:
+    // E2E types the code and taps login-button itself.
+    if (digits.length === CODE_LENGTH && !isTestMode()) {
+      handleLogin(digits);
     }
   };
 
@@ -108,16 +194,25 @@ export default function LoginScreen({ email: initialEmail, onNewAccount }: Login
                 label={t('auth.login.emailLabel')}
                 placeholder={t('auth.login.emailPlaceholder')}
                 value={email}
-                onChangeText={setEmail}
+                onChangeText={(value) => {
+                  setEmail(value);
+                  if (emailError) setEmailError(undefined);
+                }}
+                error={emailError}
                 keyboardType="email-address"
+                textContentType="emailAddress"
+                autoComplete="email"
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoFocus
+                returnKeyType="send"
+                onSubmitEditing={() => handleSendCode()}
                 editable={!loading}
                 testID="email-input"
               />
 
               <Button
-                onPress={handleSendCode}
+                onPress={() => handleSendCode()}
                 loading={loading}
                 disabled={loading}
                 fullWidth
@@ -128,24 +223,27 @@ export default function LoginScreen({ email: initialEmail, onNewAccount }: Login
             </>
           ) : (
             <>
-              <Text style={styles.hint}>{t('auth.login.codeSent', { email })}</Text>
+              <Text style={styles.hint}>{t('auth.login.codeSentHint', { email: email.trim() })}</Text>
+              {resent && <Text style={styles.resent}>{t('auth.login.codeResent')}</Text>}
 
               <Input
                 label={t('auth.login.codeLabel')}
                 placeholder={t('auth.login.codePlaceholder')}
                 value={code}
-                onChangeText={setCode}
+                onChangeText={handleCodeChange}
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete="one-time-code"
+                maxLength={CODE_LENGTH}
                 autoCapitalize="none"
                 autoCorrect={false}
+                autoFocus
                 editable={!loading}
                 testID="code-input"
               />
 
               <Button
-                onPress={handleLogin}
+                onPress={() => handleLogin()}
                 loading={loading}
                 disabled={loading}
                 fullWidth
@@ -157,10 +255,7 @@ export default function LoginScreen({ email: initialEmail, onNewAccount }: Login
               <View style={styles.linkContainer}>
                 <Button
                   variant="ghost"
-                  onPress={() => {
-                    setCodeSent(false);
-                    setCode('');
-                  }}
+                  onPress={backToEmailStep}
                   disabled={loading}
                   testID="change-email-button"
                 >
@@ -169,11 +264,13 @@ export default function LoginScreen({ email: initialEmail, onNewAccount }: Login
 
                 <Button
                   variant="ghost"
-                  onPress={handleSendCode}
-                  disabled={loading}
+                  onPress={() => handleSendCode(true)}
+                  disabled={loading || cooldownLeft > 0}
                   testID="resend-code-button"
                 >
-                  {t('auth.login.resendCode')}
+                  {cooldownLeft > 0
+                    ? t('auth.login.resendCodeIn', { seconds: cooldownLeft })
+                    : t('auth.login.resendCode')}
                 </Button>
               </View>
             </>
@@ -212,6 +309,14 @@ const styles = StyleSheet.create({
   hint: {
     fontSize: fontSize.sm,
     color: colors.text.tertiary,
+    lineHeight: 20,
+    marginBottom: spacing.lg,
+  },
+  resent: {
+    fontSize: fontSize.sm,
+    color: colors.primary[500],
+    fontWeight: fontWeight.semibold,
+    marginTop: -spacing.md,
     marginBottom: spacing.lg,
   },
   linkContainer: {

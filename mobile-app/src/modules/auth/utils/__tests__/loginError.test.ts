@@ -1,4 +1,4 @@
-import { classifyLoginError } from '../loginError';
+import { classifyLoginError, isPlausibleEmail } from '../loginError';
 
 describe('classifyLoginError', () => {
   it('treats the backend "register first" answer (valid code, no account) as a new account', () => {
@@ -24,8 +24,26 @@ describe('classifyLoginError', () => {
     expect(classifyLoginError('Authentication expired. Please login again.')).toBe('other');
   });
 
+  it('recognises the backend rate limit', () => {
+    expect(classifyLoginError('Rate limit exceeded. Please try again later.')).toBe('rate_limited');
+    expect(classifyLoginError('Too many requests')).toBe('rate_limited');
+  });
+
   it('leaves anything else to the generic message', () => {
     expect(classifyLoginError('Network request failed')).toBe('other');
-    expect(classifyLoginError('Too many requests')).toBe('other');
+  });
+});
+
+describe('isPlausibleEmail', () => {
+  it('accepts ordinary addresses, also with spaces around them', () => {
+    expect(isPlausibleEmail('ärztin@klinik.de')).toBe(true);
+    expect(isPlausibleEmail(' name+owh@googlemail.com ')).toBe(true);
+  });
+
+  it('rejects obvious typos before a code is requested', () => {
+    expect(isPlausibleEmail('name@klinik')).toBe(false);
+    expect(isPlausibleEmail('name klinik.de')).toBe(false);
+    expect(isPlausibleEmail('@klinik.de')).toBe(false);
+    expect(isPlausibleEmail('')).toBe(false);
   });
 });

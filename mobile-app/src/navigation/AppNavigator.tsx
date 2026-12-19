@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Keyboard,
   Alert,
+  BackHandler,
   type AppStateStatus,
 } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
@@ -43,6 +44,7 @@ import RegisterScreen from '@/modules/auth/screens/RegisterScreen';
 import LoginScreen from '@/modules/auth/screens/LoginScreen';
 import LockScreen from '@/modules/auth/screens/LockScreen';
 import SocialRegistrationScreen from '@/modules/auth/screens/SocialRegistrationScreen';
+import { PendingCodeStore } from '@/modules/auth/services/PendingCodeStore';
 import ProfileScreen from '@/modules/auth/screens/ProfileScreen';
 import { ConsentBottomSheet } from '@/modules/auth/components/ConsentBottomSheet';
 
@@ -219,15 +221,43 @@ function AuthDetailScreen({ title, onBack, children }: AuthDetailScreenProps) {
  * Auth Stack - For unauthenticated users
  *
  * Flow:
- * - WelcomeScreen: Entry point with "Log In" / "Create Account" choice
- * - "Log In" → LoginScreen (single code flow for returning users)
- * - "Create Account" → EmailVerificationScreen → RegisterScreen (new users)
+ * - WelcomeScreen: Apple (iOS) / Google (Android) sign-in, or "Weiter mit E-Mail"
+ * - "Weiter mit E-Mail" → LoginScreen: one code flow for everyone; a new address goes on to
+ *   RegisterScreen (profile form), back from there returns to LoginScreen with the address kept
+ * - First-time Apple/Google → SocialRegistrationScreen (same profile form)
+ * - 'verify' (EmailVerificationScreen) is the old separate registration route, no longer linked
+ *
+ * Android back steps through these instead of closing the app (LoginScreen handles its own steps).
  */
 function AuthStack() {
   const Stack = createNativeStackNavigator<RootStackParamList>();
   const [mode, setMode] = useState<'welcome' | 'verify' | 'register' | 'login' | 'socialRegister'>('welcome');
   const [email, setEmail] = useState('');
   const [socialRegistrationToken, setSocialRegistrationToken] = useState('');
+  const goWelcome = useCallback(() => setMode('welcome'), []);
+
+  // A code requested in the last 15 minutes: reopen the email flow at the code field.
+  useEffect(() => {
+    let active = true;
+    PendingCodeStore.load().then((pending) => {
+      if (!active || !pending) return;
+      setEmail(pending.email);
+      setMode((current) => (current === 'welcome' ? 'login' : current));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Android back outside LoginScreen: profile form → email step, other screens → welcome.
+  useEffect(() => {
+    if (mode === 'welcome' || mode === 'login') return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      setMode(mode === 'register' ? 'login' : 'welcome');
+      return true;
+    });
+    return () => sub.remove();
+  }, [mode]);
 
   return (
     <Stack.Navigator
@@ -284,7 +314,7 @@ function AuthStack() {
         <Stack.Screen name="Register" options={{
           title: t('navigation.createAccount'),
           headerLeft: () => (
-            <TouchableOpacity onPress={() => setMode('welcome')} hitSlop={8}>
+            <TouchableOpacity onPress={() => setMode('login')} hitSlop={8}>
               <ChevronLeft size={24} color={colors.primary[500]} />
             </TouchableOpacity>
           ),
@@ -292,7 +322,7 @@ function AuthStack() {
           {() => (
             <AuthDetailScreen
               title={t('navigation.createAccount')}
-              onBack={() => setMode('welcome')}
+              onBack={() => setMode('login')}
             >
               <RegisterScreen
                 email={email}
@@ -318,6 +348,7 @@ function AuthStack() {
             >
               <SocialRegistrationScreen
                 socialRegistrationToken={socialRegistrationToken}
+                onChooseOtherSignIn={goWelcome}
               />
             </AuthDetailScreen>
           )}
@@ -325,7 +356,7 @@ function AuthStack() {
       )}
       {mode === 'login' && (
         <Stack.Screen name="Login" options={{
-          title: t('auth.social.emailLink'),
+          title: t('auth.login.header'),
           headerLeft: () => (
             <TouchableOpacity onPress={() => setMode('welcome')} hitSlop={8}>
               <ChevronLeft size={24} color={colors.primary[500]} />
@@ -334,11 +365,12 @@ function AuthStack() {
         }}>
           {() => (
             <AuthDetailScreen
-              title={t('auth.social.emailLink')}
+              title={t('auth.login.header')}
               onBack={() => setMode('welcome')}
             >
               <LoginScreen
                 email={email}
+                onBack={goWelcome}
                 onNewAccount={(newEmail) => {
                   setEmail(newEmail);
                   setMode('register');

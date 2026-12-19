@@ -5,13 +5,12 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { colors, spacing, fontSize } from '@/theme';
-import { Button } from '@/components/ui';
+import { Platform } from 'react-native';
 import { useAuth } from '@/lib/auth/auth-context';
 import { AuthService } from '../services/AuthService';
 import { t } from '@/lib/i18n';
 import ProfileForm from '../components/ProfileForm';
+import NewAccountNotice from '../components/NewAccountNotice';
 import type { ProfileFormData } from '../components/ProfileForm';
 
 interface RegisterScreenProps {
@@ -47,32 +46,12 @@ export default function RegisterScreen({ email, onChooseOtherSignIn }: RegisterS
       email={email}
       submitLabel={t('auth.register.createAccount')}
       notice={
-        // A returning user who signed up with Apple/Google, or with another address, would otherwise
-        // create a second account without noticing.
-        <View style={styles.notice} accessible={false} collapsable={false}>
-          <Text style={styles.noticeText}>{t('auth.register.newAccountNotice')}</Text>
-          <Button
-            variant="ghost"
-            onPress={onChooseOtherSignIn}
-            testID="choose-other-signin-button"
-          >
-            {t('auth.register.chooseOtherSignIn')}
-          </Button>
-        </View>
+        <NewAccountNotice
+          text={t('auth.register.newAccountNotice', { provider: Platform.OS === 'ios' ? 'Apple' : 'Google' })}
+          onChooseOtherSignIn={onChooseOtherSignIn}
+        />
       }
     />
   );
 }
 
-const styles = StyleSheet.create({
-  notice: {
-    marginTop: -spacing.lg,
-    marginBottom: spacing.xl,
-    alignItems: 'flex-start',
-  },
-  noticeText: {
-    fontSize: fontSize.sm,
-    color: colors.text.secondary,
-    lineHeight: 20,
-  },
-});

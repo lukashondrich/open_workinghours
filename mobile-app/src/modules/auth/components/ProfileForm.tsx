@@ -79,6 +79,11 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
 
   const [loading, setLoading] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
+  // Missing required fields, shown inline under each field (all at once, not one alert at a time)
+  const [errors, setErrors] = useState<{ hospital?: string; hospitalMissing?: string; profession?: string; seniority?: string }>({});
+  const clearError = useCallback((key: 'hospital' | 'hospitalMissing' | 'profession' | 'seniority') => {
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+  }, []);
 
   // When state changes, reset hospital selection
   const handleStateChange = useCallback((value: string) => {
@@ -90,7 +95,8 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
   const handleProfessionChange = useCallback((value: string) => {
     setProfession(value as Profession);
     setSeniority(null);
-  }, []);
+    clearError('profession');
+  }, [clearError]);
 
   // Build seniority options based on selected profession (empty for 'other')
   const seniorityOptions: PickerOption[] = useMemo(() => {
@@ -156,27 +162,21 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
   }, []);
 
   const validateForm = (): boolean => {
+    const next: typeof errors = {};
     if (!hospitalValue) {
-      Alert.alert(t('auth.register.hospitalRequired'), t('auth.register.hospitalRequiredMessage'));
-      return false;
-    }
-    if (hospitalValue === 'missing' && !missingHospitalName.trim()) {
-      Alert.alert(
-        t('auth.register.hospitalMissingRequired'),
-        t('auth.register.hospitalMissingRequiredMessage'),
-      );
-      return false;
+      next.hospital = t('auth.register.hospitalRequiredMessage');
+    } else if (hospitalValue === 'missing' && !missingHospitalName.trim()) {
+      next.hospitalMissing = t('auth.register.hospitalMissingRequiredMessage');
     }
     if (!profession) {
-      Alert.alert(t('auth.register.professionRequired'), t('auth.register.professionRequiredMessage'));
-      return false;
+      next.profession = t('auth.register.professionRequiredMessage');
+    } else if (profession !== 'other' && !seniority) {
+      next.seniority = t('auth.register.seniorityRequiredMessage');
     }
-    if (profession !== 'other' && !seniority) {
-      Alert.alert(t('auth.register.seniorityRequired'), t('auth.register.seniorityRequiredMessage'));
-      return false;
-    }
-    return true;
+    setErrors(next);
+    return Object.keys(next).length === 0;
   };
+  const hasErrors = Object.values(errors).some(Boolean);
 
   const handleSubmitPress = () => {
     if (!validateForm()) return;
@@ -214,8 +214,14 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
     } catch (error) {
       console.error('[ProfileForm] Submission failed:', error);
       setShowConsent(false);
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      Alert.alert(t('auth.register.registrationFailed'), errorMessage);
+      const errorMessage = error instanceof Error ? error.message : '';
+      Alert.alert(
+        t('auth.register.registrationFailed'),
+        // e.g. the code was used up from another device meanwhile: a new code fixes it
+        errorMessage.toLowerCase().includes('verif')
+          ? t('auth.register.verifyAgainMessage')
+          : t('auth.login.genericErrorMessage'),
+      );
     } finally {
       setLoading(false);
     }
@@ -253,8 +259,13 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
             label={t('auth.register.hospitalLabel')}
             value={hospitalValue}
             options={hospitalOptions}
-            onSelect={setHospitalValue}
+            onSelect={(value) => {
+              setHospitalValue(value);
+              clearError('hospital');
+              clearError('hospitalMissing');
+            }}
             placeholder={t('auth.register.hospitalPlaceholder')}
+            error={errors.hospital}
             searchable={!!stateCode}
             searchPlaceholder={stateCode ? t('auth.register.hospitalPlaceholder') : undefined}
             searchMinChars={2}
@@ -270,7 +281,10 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
               <TextInput
                 style={styles.missingHospitalInput}
                 value={missingHospitalName}
-                onChangeText={setMissingHospitalName}
+                onChangeText={(value) => {
+                  setMissingHospitalName(value);
+                  clearError('hospitalMissing');
+                }}
                 placeholder={t('auth.register.hospitalMissingPlaceholder')}
                 placeholderTextColor={colors.text.tertiary}
                 autoCapitalize="words"
@@ -278,9 +292,13 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
                 accessible={true}
                 testID="hospital-missing-input"
               />
-              <Text style={styles.missingHospitalHint}>
-                {t('auth.register.hospitalMissingHint')}
-              </Text>
+              {errors.hospitalMissing ? (
+                <Text style={styles.fieldError}>{errors.hospitalMissing}</Text>
+              ) : (
+                <Text style={styles.missingHospitalHint}>
+                  {t('auth.register.hospitalMissingHint')}
+                </Text>
+              )}
             </View>
           )}
 
@@ -290,6 +308,7 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
             options={professionOptions}
             onSelect={handleProfessionChange}
             placeholder={t('auth.register.professionPlaceholder')}
+            error={errors.profession}
             testID="profession-picker"
           />
 
@@ -298,8 +317,12 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
               label={t('auth.register.seniorityLabel')}
               value={seniority}
               options={seniorityOptions}
-              onSelect={(v) => setSeniority(v as Seniority)}
+              onSelect={(v) => {
+                setSeniority(v as Seniority);
+                clearError('seniority');
+              }}
               placeholder={t('auth.register.seniorityPlaceholder')}
+              error={errors.seniority}
               testID="seniority-picker"
             />
           )}
@@ -312,6 +335,8 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
             placeholder={t('auth.register.departmentPlaceholder')}
             testID="department-picker"
           />
+
+          {hasErrors && <Text style={styles.formError}>{t('auth.register.fixMarkedFields')}</Text>}
 
           <Button
             onPress={handleSubmitPress}
@@ -397,6 +422,17 @@ const styles = StyleSheet.create({
   },
   registerButton: {
     marginTop: spacing.md,
+  },
+  fieldError: {
+    fontSize: fontSize.xs,
+    color: colors.error.main,
+    marginTop: spacing.xs,
+  },
+  formError: {
+    fontSize: fontSize.sm,
+    color: colors.error.main,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
   },
   preAnnounce: {
     fontSize: fontSize.xs,
