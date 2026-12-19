@@ -208,7 +208,10 @@ def login_user(
             detail="Invalid verification code.",
         )
 
-    if verification.expires_at < now:
+    expires_at = verification.expires_at
+    if expires_at.tzinfo is None:  # SQLite (tests) returns naive datetimes; values are stored in UTC
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at < now:
         verification.status = VerificationStatus.expired.value
         db.commit()
         raise HTTPException(
@@ -228,10 +231,15 @@ def login_user(
     )
 
     if user is None:
+        # The caller has just proven they control this address (valid, unexpired code), so telling
+        # them there is no account reveals nothing they could not learn anyway; enumeration without
+        # the code still gets the identical 401 above. The app (LoginScreen) matches "register first"
+        # and offers the registration flow. Before 2026-12-19 this returned "Invalid verification
+        # code.", which left new users who tapped "Weiter mit E-Mail" (= login) at a dead end.
         db.commit()  # Still commit the verification status
         raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid verification code.",
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No account found for this email. Please register first.",
         )
 
     db.commit()

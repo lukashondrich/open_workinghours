@@ -132,6 +132,8 @@ Change from 409 "already exists" to 400 generic "Registration failed. Please ver
 **`auth.py` — login (line 193-198):**
 Change from 404 "User not found" to 401 "Invalid verification code." — same message as bad-code case at line 168.
 
+> **Superseded 2026-12-19:** for a *valid, unexpired* code without an account, login now returns 404 "No account found for this email. Please register first." The 401 left new users who tapped "Weiter mit E-Mail" (which opens the login screen) at a dead end: 20 failed logins and 3 confirmed codes without an account, 8–19 Dec 2026. No enumeration is added: the caller has just proven control of the address, and without the code every address still gets the identical 401. See `auth.py` → `login_user` and `tests/test_security_hardening.py::TestEmailEnumeration`.
+
 **`RegisterScreen.tsx` (mobile app):**
 The app checks `errorMessage.includes('already exists')` to show a "go to login" dialog. Since we're removing that message, replace with a generic "Registration failed" alert. Do NOT suggest "try logging in" — with a small user base (healthcare workers at specific hospitals), even that hint leaks whether an email is registered.
 

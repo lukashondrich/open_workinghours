@@ -153,34 +153,61 @@ class TestEmailEnumeration:
         assert response_unverified.status_code == 400
         assert response_existing.status_code == 400
 
-    @pytest.mark.xfail(reason="SQLite stores naive datetimes; production uses PostgreSQL with tz-aware")
-    def test_login_nonexistent_user_same_as_bad_code(self, client: TestClient, test_db: Session):
-        """Login with non-existent user should return 401, same as bad code."""
+    @staticmethod
+    def _code_for(test_db: Session, email: str, code: str) -> None:
         from app.models import VerificationRequest, VerificationStatus
         from app.security import hash_email, hash_code
-        from datetime import datetime, timedelta
+        from datetime import datetime, timedelta, timezone
 
-        email = "notregistered@example.com"
-        code = "654321"
-        email_hash = hash_email(email)
-        code_hash = hash_code(code)
-
-        verification = VerificationRequest(
-            email_hash=email_hash,
-            email_domain="example.com",
-            code_hash=code_hash,
+        test_db.add(VerificationRequest(
+            email_hash=hash_email(email),
+            email_domain=email.split("@")[-1],
+            code_hash=hash_code(code),
             status=VerificationStatus.pending.value,
-            expires_at=datetime.utcnow() + timedelta(hours=1),
-        )
-        test_db.add(verification)
+            expires_at=datetime.now(timezone.utc) + timedelta(minutes=15),
+        ))
         test_db.commit()
 
-        response = client.post("/auth/login", json={
-            "email": email,
-            "code": code,
-        })
-        assert response.status_code == 401
-        assert response.json()["detail"] == "Invalid verification code."
+    @staticmethod
+    def _user(test_db: Session, email: str) -> None:
+        from app.models import User
+        from app.security import hash_email
+
+        test_db.add(User(email_hash=hash_email(email), hospital_id="test", specialty="test", role_level="test"))
+        test_db.commit()
+
+    def test_login_valid_code_without_account_says_register_first(self, client: TestClient, test_db: Session):
+        """A valid code proves control of the address, so the caller may learn there is no account.
+        The app's LoginScreen matches "register first" and offers registration (was a dead end)."""
+        email, code = "notregistered@example.com", "654321"
+        self._code_for(test_db, email, code)
+
+        response = client.post("/auth/login", json={"email": email, "code": code})
+        assert response.status_code == 404
+        assert "register first" in response.json()["detail"]
+
+    def test_login_wrong_code_identical_with_or_without_account(self, client: TestClient, test_db: Session):
+        """Without the right code, registered and unregistered addresses look the same (no enumeration)."""
+        registered, unregistered = "registered@example.com", "unregistered@example.com"
+        self._user(test_db, registered)
+        self._code_for(test_db, registered, "111111")
+        self._code_for(test_db, unregistered, "222222")
+
+        r_registered = client.post("/auth/login", json={"email": registered, "code": "999999"})
+        r_unregistered = client.post("/auth/login", json={"email": unregistered, "code": "999999"})
+        r_unknown = client.post("/auth/login", json={"email": "never-requested@example.com", "code": "999999"})
+        for r in (r_registered, r_unregistered, r_unknown):
+            assert r.status_code == 401
+            assert r.json() == {"detail": "Invalid verification code."}
+
+    def test_login_valid_code_with_account_returns_token(self, client: TestClient, test_db: Session):
+        email, code = "registered@example.com", "333333"
+        self._user(test_db, email)
+        self._code_for(test_db, email, code)
+
+        response = client.post("/auth/login", json={"email": email, "code": code})
+        assert response.status_code == 200
+        assert response.json()["access_token"]
 
 
 @pytest.mark.integration

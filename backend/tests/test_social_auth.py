@@ -311,7 +311,6 @@ class TestSocialUserDeletion:
 # ---------------------------------------------------------------------------
 
 class TestEmailFlowUnchanged:
-    @pytest.mark.xfail(reason="Pre-existing: SQLite returns naive datetimes, router compares with tz-aware", strict=False)
     def test_email_login_still_works(self, client: TestClient, test_db: Session):
         """Email login endpoint remains functional after social auth additions."""
         from app.models import VerificationRequest, VerificationStatus
