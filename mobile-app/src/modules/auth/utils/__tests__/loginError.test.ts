@@ -15,6 +15,15 @@ describe('classifyLoginError', () => {
     expect(classifyLoginError('Verification code expired. Please request a new one.')).toBe('expired');
   });
 
+  it('does not send a generic or demo "not found" to the registration form', () => {
+    expect(classifyLoginError('Not Found')).toBe('other'); // FastAPI unknown route / proxy
+    expect(classifyLoginError('Demo user not found. Please run the seed script.')).toBe('other');
+  });
+
+  it('does not report an expired session as an expired code', () => {
+    expect(classifyLoginError('Authentication expired. Please login again.')).toBe('other');
+  });
+
   it('leaves anything else to the generic message', () => {
     expect(classifyLoginError('Network request failed')).toBe('other');
     expect(classifyLoginError('Too many requests')).toBe('other');

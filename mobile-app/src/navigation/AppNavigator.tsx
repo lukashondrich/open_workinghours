@@ -296,7 +296,7 @@ function AuthStack() {
             >
               <RegisterScreen
                 email={email}
-                onLoginPress={() => setMode('login')}
+                onChooseOtherSignIn={() => setMode('welcome')}
               />
             </AuthDetailScreen>
           )}
@@ -325,7 +325,7 @@ function AuthStack() {
       )}
       {mode === 'login' && (
         <Stack.Screen name="Login" options={{
-          title: t('navigation.continueWithEmail'),
+          title: t('auth.social.emailLink'),
           headerLeft: () => (
             <TouchableOpacity onPress={() => setMode('welcome')} hitSlop={8}>
               <ChevronLeft size={24} color={colors.primary[500]} />
@@ -334,7 +334,7 @@ function AuthStack() {
         }}>
           {() => (
             <AuthDetailScreen
-              title={t('navigation.continueWithEmail')}
+              title={t('auth.social.emailLink')}
               onBack={() => setMode('welcome')}
             >
               <LoginScreen

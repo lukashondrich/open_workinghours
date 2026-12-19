@@ -1,5 +1,6 @@
 /**
  * RegisterScreen - Email registration flow
+ * Reached from the one email flow (LoginScreen) after a valid code for an address without an account.
  * Uses shared ProfileForm for the registration form.
  */
 
@@ -15,10 +16,11 @@ import type { ProfileFormData } from '../components/ProfileForm';
 
 interface RegisterScreenProps {
   email: string;
-  onLoginPress: () => void;
+  /** Back to the welcome screen (Apple / Google / another address) */
+  onChooseOtherSignIn: () => void;
 }
 
-export default function RegisterScreen({ email, onLoginPress }: RegisterScreenProps) {
+export default function RegisterScreen({ email, onChooseOtherSignIn }: RegisterScreenProps) {
   const { signIn } = useAuth();
 
   const handleSubmit = async (data: ProfileFormData) => {
@@ -44,11 +46,17 @@ export default function RegisterScreen({ email, onLoginPress }: RegisterScreenPr
       onSubmit={handleSubmit}
       email={email}
       submitLabel={t('auth.register.createAccount')}
-      footer={
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>{t('auth.register.haveAccount')}</Text>
-          <Button variant="ghost" onPress={onLoginPress}>
-            {t('auth.register.logIn')}
+      notice={
+        // A returning user who signed up with Apple/Google, or with another address, would otherwise
+        // create a second account without noticing.
+        <View style={styles.notice} accessible={false} collapsable={false}>
+          <Text style={styles.noticeText}>{t('auth.register.newAccountNotice')}</Text>
+          <Button
+            variant="ghost"
+            onPress={onChooseOtherSignIn}
+            testID="choose-other-signin-button"
+          >
+            {t('auth.register.chooseOtherSignIn')}
           </Button>
         </View>
       }
@@ -57,15 +65,14 @@ export default function RegisterScreen({ email, onLoginPress }: RegisterScreenPr
 }
 
 const styles = StyleSheet.create({
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginTop: spacing.xxl,
-    gap: spacing.sm,
+  notice: {
+    marginTop: -spacing.lg,
+    marginBottom: spacing.xl,
+    alignItems: 'flex-start',
   },
-  footerText: {
+  noticeText: {
     fontSize: fontSize.sm,
     color: colors.text.secondary,
+    lineHeight: 20,
   },
 });

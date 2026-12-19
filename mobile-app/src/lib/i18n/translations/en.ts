@@ -70,7 +70,6 @@ export const en = {
     verifyEmail: 'Verify Email',
     createAccount: 'Create Account',
     logIn: 'Log In',
-    continueWithEmail: 'Continue with Email',
     completeSetup: 'Complete Setup',
     back: 'Back',
   },
@@ -328,8 +327,8 @@ export const en = {
       roleLabel: 'Role Level',
       rolePlaceholder: 'e.g., Resident, Attending, Fellow',
       createAccount: 'Create Account',
-      haveAccount: 'Already have an account?',
-      logIn: 'Log in',
+      newAccountNotice: "There's no account for this address yet. Signed up with Apple or Google, or used a different address?",
+      chooseOtherSignIn: 'Choose another sign-in',
       privacyNotice: 'By creating an account, you agree to our privacy policy. Your weekly contributions flow into anonymized, aggregated statistics.',
       // Alerts
       professionRequired: 'Profession required',

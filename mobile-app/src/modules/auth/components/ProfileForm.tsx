@@ -62,9 +62,11 @@ interface ProfileFormProps {
   submitLabel: string;
   /** Footer content rendered below the form */
   footer?: React.ReactNode;
+  /** Optional content shown right under the email line, above the fields */
+  notice?: React.ReactNode;
 }
 
-export default function ProfileForm({ onSubmit, email, submitLabel, footer }: ProfileFormProps) {
+export default function ProfileForm({ onSubmit, email, submitLabel, footer, notice }: ProfileFormProps) {
   // Required fields
   const [stateCode, setStateCode] = useState<string | null>(null);
   const [hospitalValue, setHospitalValue] = useState<string | null>(null);
@@ -235,6 +237,8 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer }: Pr
           {email && (
             <Text style={styles.emailLabel}>{t('auth.register.email', { email })}</Text>
           )}
+
+          {notice}
 
           <Picker
             label={t('auth.register.stateLabel')}

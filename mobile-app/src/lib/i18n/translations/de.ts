@@ -70,7 +70,6 @@ export const de = {
     verifyEmail: 'E-Mail bestätigen',
     createAccount: 'Konto erstellen',
     logIn: 'Anmelden',
-    continueWithEmail: 'Mit E-Mail fortfahren',
     completeSetup: 'Einrichtung abschließen',
     back: 'Zurück',
   },
@@ -328,8 +327,8 @@ export const de = {
       roleLabel: 'Berufsstufe',
       rolePlaceholder: 'z.B. Assistenzarzt, Oberarzt, Facharzt',
       createAccount: 'Konto erstellen',
-      haveAccount: 'Bereits ein Konto?',
-      logIn: 'Anmelden',
+      newAccountNotice: 'Für diese Adresse gibt es noch kein Konto. Schon mit Apple oder Google angemeldet oder eine andere Adresse benutzt?',
+      chooseOtherSignIn: 'Andere Anmeldung wählen',
       privacyNotice: 'Mit dem Erstellen eines Kontos stimmst du unserer Datenschutzrichtlinie zu. Deine Wochenbeiträge fließen in anonymisierte, aggregierte Statistiken ein.',
       // Alerts
       professionRequired: 'Beruf erforderlich',
