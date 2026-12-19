@@ -13,6 +13,7 @@ import {
   Text,
   StyleSheet,
   Alert,
+  AccessibilityInfo,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -89,13 +90,15 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
   const handleStateChange = useCallback((value: string) => {
     setStateCode(value);
     setHospitalValue(null);
-  }, []);
+    clearError('hospitalMissing');
+  }, [clearError]);
 
   // When profession changes, reset seniority
   const handleProfessionChange = useCallback((value: string) => {
     setProfession(value as Profession);
     setSeniority(null);
     clearError('profession');
+    clearError('seniority');
   }, [clearError]);
 
   // Build seniority options based on selected profession (empty for 'other')
@@ -174,7 +177,9 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
       next.seniority = t('auth.register.seniorityRequiredMessage');
     }
     setErrors(next);
-    return Object.keys(next).length === 0;
+    const ok = Object.keys(next).length === 0;
+    if (!ok) AccessibilityInfo.announceForAccessibility(t('auth.register.fixMarkedFields'));
+    return ok;
   };
   const hasErrors = Object.values(errors).some(Boolean);
 
@@ -214,13 +219,16 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
     } catch (error) {
       console.error('[ProfileForm] Submission failed:', error);
       setShowConsent(false);
-      const errorMessage = error instanceof Error ? error.message : '';
+      const m = error instanceof Error ? error.message.toLowerCase() : '';
       Alert.alert(
         t('auth.register.registrationFailed'),
-        // e.g. the code was used up from another device meanwhile: a new code fixes it
-        errorMessage.toLowerCase().includes('verif')
-          ? t('auth.register.verifyAgainMessage')
-          : t('auth.login.genericErrorMessage'),
+        // Apple/Google: registration token older than 30 min, or the account exists meanwhile
+        m.includes('sign in again') || m.includes('already registered')
+          ? t('auth.register.signInAgainMessage')
+          // Email: the code was used up from another device meanwhile; a new code fixes it
+          : m.includes('verif')
+            ? t('auth.register.verifyAgainMessage')
+            : t('auth.login.genericErrorMessage'),
       );
     } finally {
       setLoading(false);
@@ -293,7 +301,7 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
                 testID="hospital-missing-input"
               />
               {errors.hospitalMissing ? (
-                <Text style={styles.fieldError}>{errors.hospitalMissing}</Text>
+                <Text style={styles.fieldError} accessibilityLiveRegion="polite">{errors.hospitalMissing}</Text>
               ) : (
                 <Text style={styles.missingHospitalHint}>
                   {t('auth.register.hospitalMissingHint')}
@@ -336,7 +344,11 @@ export default function ProfileForm({ onSubmit, email, submitLabel, footer, noti
             testID="department-picker"
           />
 
-          {hasErrors && <Text style={styles.formError}>{t('auth.register.fixMarkedFields')}</Text>}
+          {hasErrors && (
+            <Text style={styles.formError} accessibilityLiveRegion="polite">
+              {t('auth.register.fixMarkedFields')}
+            </Text>
+          )}
 
           <Button
             onPress={handleSubmitPress}

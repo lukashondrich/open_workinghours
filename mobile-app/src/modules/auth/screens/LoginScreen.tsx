@@ -13,6 +13,7 @@ import {
   Text,
   StyleSheet,
   Alert,
+  AccessibilityInfo,
   BackHandler,
   KeyboardAvoidingView,
   Platform,
@@ -48,17 +49,23 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
   const [loading, setLoading] = useState(false);
   const [cooldownUntil, setCooldownUntil] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [restoring, setRestoring] = useState(true);
+  // Changing the key re-mounts the code field, which (with autoFocus) puts the cursor back in it.
+  const [codeFieldKey, setCodeFieldKey] = useState(0);
   const submitting = useRef(false);
 
   // Come back to the code field if a code was requested recently (app closed while reading mail).
   useEffect(() => {
     let active = true;
     PendingCodeStore.load().then((pending) => {
-      if (!active || !pending) return;
-      setEmail(pending.email);
-      setCodeSent(true);
-      setCooldownUntil(pending.sentAt + RESEND_COOLDOWN_MS);
-      setNow(Date.now());
+      if (!active) return;
+      if (pending) {
+        setEmail(pending.email);
+        setCodeSent(true);
+        setCooldownUntil(pending.sentAt + RESEND_COOLDOWN_MS);
+        setNow(Date.now());
+      }
+      setRestoring(false);
     });
     return () => {
       active = false;
@@ -68,7 +75,11 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
   // Countdown for "Code erneut senden".
   useEffect(() => {
     if (cooldownUntil <= Date.now()) return;
-    const id = setInterval(() => setNow(Date.now()), 1000);
+    const id = setInterval(() => {
+      const tick = Date.now();
+      setNow(tick);
+      if (tick >= cooldownUntil) clearInterval(id);
+    }, 1000);
     return () => clearInterval(id);
   }, [cooldownUntil]);
   const cooldownLeft = Math.max(0, Math.ceil((cooldownUntil - now) / 1000));
@@ -107,7 +118,9 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
       await AuthService.requestVerificationCode(trimmed);
       const sentAt = Date.now();
       setCodeSent(true);
+      setCode('');
       setResent(isResend);
+      if (isResend) AccessibilityInfo.announceForAccessibility(t('auth.login.codeResent'));
       setNow(sentAt);
       setCooldownUntil(sentAt + RESEND_COOLDOWN_MS);
       PendingCodeStore.save(trimmed);
@@ -151,9 +164,14 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
           onNewAccount(email.trim().toLowerCase());
           break;
         case 'invalid_code':
+          // Empty the field so the next attempt (or the autofilled new code) can go straight in.
+          setCode('');
+          setCodeFieldKey((k) => k + 1);
           Alert.alert(t('auth.login.invalidCodeTitle'), t('auth.login.invalidCodeMessage'));
           break;
         case 'expired':
+          setCode('');
+          setCodeFieldKey((k) => k + 1);
           Alert.alert(t('auth.login.codeExpiredTitle'), t('auth.login.codeExpiredMessage'));
           break;
         case 'rate_limited':
@@ -185,6 +203,9 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <View style={styles.content}>
+          {/* Wait for a possibly pending code step before showing (and focusing) the email field. */}
+          {!restoring && (
+          <>
           <Text style={styles.title}>{t('auth.login.title')}</Text>
           <Text style={styles.subtitle}>{t('auth.login.subtitle')}</Text>
 
@@ -224,9 +245,14 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
           ) : (
             <>
               <Text style={styles.hint}>{t('auth.login.codeSentHint', { email: email.trim() })}</Text>
-              {resent && <Text style={styles.resent}>{t('auth.login.codeResent')}</Text>}
+              {resent && (
+                <Text style={styles.resent} accessibilityLiveRegion="polite">
+                  {t('auth.login.codeResent')}
+                </Text>
+              )}
 
               <Input
+                key={codeFieldKey}
                 label={t('auth.login.codeLabel')}
                 placeholder={t('auth.login.codePlaceholder')}
                 value={code}
@@ -234,7 +260,6 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
                 keyboardType="number-pad"
                 textContentType="oneTimeCode"
                 autoComplete="one-time-code"
-                maxLength={CODE_LENGTH}
                 autoCapitalize="none"
                 autoCorrect={false}
                 autoFocus
@@ -275,6 +300,8 @@ export default function LoginScreen({ email: initialEmail, onNewAccount, onBack 
               </View>
             </>
           )}
+          </>
+          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -308,13 +335,13 @@ const styles = StyleSheet.create({
   },
   hint: {
     fontSize: fontSize.sm,
-    color: colors.text.tertiary,
+    color: colors.text.secondary,
     lineHeight: 20,
     marginBottom: spacing.lg,
   },
   resent: {
     fontSize: fontSize.sm,
-    color: colors.primary[500],
+    color: colors.primary[700],
     fontWeight: fontWeight.semibold,
     marginTop: -spacing.md,
     marginBottom: spacing.lg,

@@ -235,6 +235,12 @@ function AuthStack() {
   const [email, setEmail] = useState('');
   const [socialRegistrationToken, setSocialRegistrationToken] = useState('');
   const goWelcome = useCallback(() => setMode('welcome'), []);
+  // Leaving the email flow on purpose (back arrow / back from the email field): forget the pending
+  // code step, so the next app start shows the welcome screen, not an old code field.
+  const leaveEmailFlow = useCallback(() => {
+    PendingCodeStore.clear();
+    setMode('welcome');
+  }, []);
 
   // A code requested in the last 15 minutes: reopen the email flow at the code field.
   useEffect(() => {
@@ -358,7 +364,7 @@ function AuthStack() {
         <Stack.Screen name="Login" options={{
           title: t('auth.login.header'),
           headerLeft: () => (
-            <TouchableOpacity onPress={() => setMode('welcome')} hitSlop={8}>
+            <TouchableOpacity onPress={leaveEmailFlow} hitSlop={8}>
               <ChevronLeft size={24} color={colors.primary[500]} />
             </TouchableOpacity>
           ),
@@ -366,11 +372,11 @@ function AuthStack() {
           {() => (
             <AuthDetailScreen
               title={t('auth.login.header')}
-              onBack={() => setMode('welcome')}
+              onBack={leaveEmailFlow}
             >
               <LoginScreen
                 email={email}
-                onBack={goWelcome}
+                onBack={leaveEmailFlow}
                 onNewAccount={(newEmail) => {
                   setEmail(newEmail);
                   setMode('register');

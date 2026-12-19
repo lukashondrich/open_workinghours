@@ -16,6 +16,7 @@ import React, {
 import { AppState, type AppStateStatus } from 'react-native';
 import type { AuthState, AuthAction, User } from './auth-types';
 import { AuthStorage } from './AuthStorage';
+import { PendingCodeStore } from '@/modules/auth/services/PendingCodeStore';
 import { BiometricService } from './BiometricService';
 
 interface AuthContextValue {
@@ -185,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signIn = useCallback(async (user: User, token: string, expiresAt: Date) => {
     try {
       await AuthStorage.saveAuth(token, user, expiresAt);
+      await PendingCodeStore.clear(); // a half-finished email code step is obsolete once signed in
       userSignedOut.current = false;
       dispatch({
         type: 'SIGN_IN',
