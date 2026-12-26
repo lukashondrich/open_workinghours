@@ -16,7 +16,7 @@ export function getStaticPaths() {
   return data.pages.map((p) => ({ params: { slug: p.slug }, props: p }));
 }
 
-const { slug: SLUG, campaign: CAMPAIGN, playMedium, headline, lead, audience, steps: pageSteps, trust } = Astro.props as { slug: string; campaign: string; playMedium: string; headline?: string[]; lead?: string; audience?: string; steps?: string[][]; trust?: string[] };
+const { slug: SLUG, campaign: CAMPAIGN, playMedium, headline, lead, audience, steps: pageSteps, trust, about } = Astro.props as { slug: string; campaign: string; playMedium: string; headline?: string[]; lead?: string; audience?: string; steps?: string[][]; trust?: string[]; about?: { text: string; href: string } };
 // Long layout (2026-12-12): visitors from an ad that opens with a position arrived without knowing this is an
 // app and left (19 visits, 0 store taps on the bare page). The page now repeats the ad's sentence, says what the
 // app does about it in three steps and shows the app. Pages without `headline` keep the bare layout.
@@ -86,6 +86,9 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
       main.long h1 span + span { color: #E07A00; }
       main.long p.line { font-size: 18px; color: #1A1A1A; margin: 0 0 22px; }
       main.long p.line.has-audience { margin-bottom: 10px; }
+      /* who is behind it: one quiet link below everything, never competing with the badge */
+      main.long p.about { margin: 22px 0 0; font-size: 14px; }
+      main.long p.about a { color: #5F6D7E; }
       main.long p.audience { font-size: 15px; line-height: 1.4; color: #5F6D7E; margin: 0 0 22px; }
       main.long ol.steps { list-style: none; counter-reset: step; margin: 30px 0 0; padding: 0; text-align: left; width: 100%; }
       main.long ol.steps li { counter-increment: step; position: relative; padding: 0 0 18px 46px; font-size: 15px; line-height: 1.4; color: #5F6D7E; }
@@ -129,6 +132,7 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
         <a class="to-android" data-store="android" href={PLAY} rel="noopener">Auch für Android</a>
         <a class="to-ios" data-store="ios" href={STORE} rel="noopener">Auch für iPhone</a>
       </p>
+      {about && <p class="about"><a data-about href={about.href}>{about.text}</a></p>}
     </main>
     ) : (
     <main>
@@ -169,6 +173,14 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
           try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG + '-stay') + '&store=' + os); } catch (e) {}
         }, 5000);
       })();
+      // "<slug>-about": taps on the link to the team page, per phone type (same anonymous counter).
+      document.querySelectorAll('a[data-about]').forEach(function (a) {
+        a.addEventListener('click', function () {
+          var os = document.documentElement.getAttribute('data-os');
+          if (os !== 'ios' && os !== 'android') return;
+          try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG + '-about') + '&store=' + os); } catch (e) {}
+        });
+      });
       document.querySelectorAll('a[data-store]').forEach(function (a) {
         a.addEventListener('click', function () {
           try { navigator.sendBeacon(TAP_URL + '?slug=' + encodeURIComponent(SLUG) + '&store=' + a.getAttribute('data-store')); } catch (e) {}
