@@ -16,12 +16,14 @@ export function getStaticPaths() {
   return data.pages.map((p) => ({ params: { slug: p.slug }, props: p }));
 }
 
-const { slug: SLUG, campaign: CAMPAIGN, playMedium, headline, lead } = Astro.props as { slug: string; campaign: string; playMedium: string; headline?: string[]; lead?: string };
+const { slug: SLUG, campaign: CAMPAIGN, playMedium, headline, lead, audience, steps: pageSteps, trust } = Astro.props as { slug: string; campaign: string; playMedium: string; headline?: string[]; lead?: string; audience?: string; steps?: string[][]; trust?: string[] };
 // Long layout (2026-12-12): visitors from an ad that opens with a position arrived without knowing this is an
 // app and left (19 visits, 0 store taps on the bare page). The page now repeats the ad's sentence, says what the
 // app does about it in three steps and shows the app. Pages without `headline` keep the bare layout.
 const LONG = Array.isArray(headline) && headline.length > 0;
-const STEPS = (data as { steps?: string[][] }).steps ?? [];
+// A page may bring its own steps, audience line and trust ticks (ig12, 2026-12-23); older pages keep the shared ones.
+const STEPS = pageSteps ?? (data as { steps?: string[][] }).steps ?? [];
+const TRUST = trust ?? ['Kostenlos', 'Open Source', 'Unabhängig'];
 // The visitor already chose "Download" in the ad. This page exists only because Meta refuses store
 // destinations, so it does one thing: hand over to the visitor's store. Icon, name, one line (who it is for and what it does), one badge.
 // Anonymous counter (backend POST /go/tap): one number per day, page and store. No cookie, no
@@ -83,6 +85,8 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
       main.long h1 span { display: block; }
       main.long h1 span + span { color: #E07A00; }
       main.long p.line { font-size: 18px; color: #1A1A1A; margin: 0 0 22px; }
+      main.long p.line.has-audience { margin-bottom: 10px; }
+      main.long p.audience { font-size: 15px; line-height: 1.4; color: #5F6D7E; margin: 0 0 22px; }
       main.long ol.steps { list-style: none; counter-reset: step; margin: 30px 0 0; padding: 0; text-align: left; width: 100%; }
       main.long ol.steps li { counter-increment: step; position: relative; padding: 0 0 18px 46px; font-size: 15px; line-height: 1.4; color: #5F6D7E; }
       main.long ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 32px; height: 32px; border-radius: 16px; background: #2E8B6B; color: #fff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; }
@@ -96,7 +100,8 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
     <main class="long">
       <p class="brand"><img src="/apple-touch-icon.png" alt="" width="36" height="36" />Open Working Hours</p>
       <h1>{headline!.map((l) => <span>{l}</span>)}</h1>
-      <p class="line">{lead}</p>
+      <p class:list={['line', { 'has-audience': !!audience }]}>{lead}</p>
+      {audience && <p class="audience">{audience}</p>}
       <div class="cta">
         <a class="badge ios" data-store="ios" href={STORE} rel="noopener" aria-label="Im App Store laden">
           <img src="/badges/app-store-de.svg" alt="Im App Store laden" />
@@ -118,9 +123,7 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
         </a>
       </div>
       <ul class="trust">
-        <li>Kostenlos</li>
-        <li>Open Source</li>
-        <li>Unabhängig</li>
+        {TRUST.map((t) => <li>{t}</li>)}
       </ul>
       <p class="other">
         <a class="to-android" data-store="android" href={PLAY} rel="noopener">Auch für Android</a>
