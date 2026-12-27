@@ -5,13 +5,13 @@ import InteractiveMap from '../../components/InteractiveMap/InteractiveMap.tsx';
 // API base URL - use environment variable in production
 const API_BASE = import.meta.env.PUBLIC_API_URL || 'https://api.openworkinghours.org';
 
-// Snapshot of real production counts as of 2026-12-18 (demo account excluded; from video-lab/scripts/traction-figures.py), hardcoded
+// Snapshot of real production counts as of 2026-12-27 (demo account excluded; hospitals = directory picks only, 2 matched hand-typed names left out; from video-lab/scripts/traction-figures.py), hardcoded
 // until the dashboard endpoints are rewritten. Keep in sync with ../dashboard.astro.
 const stats = {
-  contributors: '60+',
+  contributors: '70+',
   statesRepresented: 14,
-  hospitals: 18,
-  weeksBand: '40+',
+  hospitals: 21,
+  weeksBand: '50+',
   statsPublished: 0,
   since: 'August 2026',
   // GeoJSON ids → registered users as a band: 0 none, 1 = 1–4, 2 = 5–19, 3 = 20+
