@@ -24,6 +24,9 @@ const LONG = Array.isArray(headline) && headline.length > 0;
 // A page may bring its own steps, audience line and trust ticks (ig12, 2026-12-23); older pages keep the shared ones.
 const STEPS = pageSteps ?? (data as { steps?: string[][] }).steps ?? [];
 const TRUST = trust ?? ['Kostenlos', 'Open Source', 'Unabhängig'];
+// Compact layout (ig13, 2026-12-27): a page with an empty `steps` list shows headline, one line, one badge and the app
+// picture, like the top of the homepage. No steps, no second badge (owner: too much going on).
+const COMPACT = LONG && Array.isArray(pageSteps) && pageSteps.length === 0;
 // The visitor already chose "Download" in the ad. This page exists only because Meta refuses store
 // destinations, so it does one thing: hand over to the visitor's store. Icon, name, one line (who it is for and what it does), one badge.
 // Anonymous counter (backend POST /go/tap): one number per day, page and store. No cookie, no
@@ -96,11 +99,13 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
       main.long ol.steps b { display: block; font-size: 17px; color: #1A1A1A; margin-bottom: 2px; }
       main.long .shot { width: 100%; max-width: 300px; margin: 10px 0 26px; border-radius: 28px; border: 6px solid #1A1A1A; overflow: hidden; box-shadow: 0 16px 36px rgba(0,0,0,.16); box-sizing: border-box; }
       main.long .shot img { display: block; width: 100%; height: auto; }
+      main.long.compact p.line { font-size: 16px; line-height: 1.45; color: #3A4553; margin-bottom: 24px; }
+      main.long.compact .shot { margin-top: 30px; }
     </style>
   </head>
   <body>
     {LONG ? (
-    <main class="long">
+    <main class:list={['long', { compact: COMPACT }]}>
       <p class="brand"><img src="/apple-touch-icon.png" alt="" width="36" height="36" />Open Working Hours</p>
       <h1>{headline!.map((l) => <span>{l}</span>)}</h1>
       <p class:list={['line', { 'has-audience': !!audience }]}>{lead}</p>
@@ -113,18 +118,18 @@ const OG_DESC = 'Kostenlos für iPhone und Android.';
           <img src="/badges/google-play-de.png" alt="Jetzt bei Google Play" />
         </a>
       </div>
-      <ol class="steps">
+      {!COMPACT && <ol class="steps">
         {STEPS.map(([title, text]) => <li><b>{title}</b>{text}</li>)}
-      </ol>
+      </ol>}
       <div class="shot"><img src="/go/month-de.jpg" alt="Monatsansicht der App mit Überstunden" width="717" height="1434" loading="lazy" /></div>
-      <div class="cta">
+      {!COMPACT && <div class="cta">
         <a class="badge ios" data-store="ios" href={STORE} rel="noopener" aria-label="Im App Store laden">
           <img src="/badges/app-store-de.svg" alt="Im App Store laden" />
         </a>
         <a class="badge android" data-store="android" href={PLAY} rel="noopener" aria-label="Jetzt bei Google Play">
           <img src="/badges/google-play-de.png" alt="Jetzt bei Google Play" />
         </a>
-      </div>
+      </div>}
       <ul class="trust">
         {TRUST.map((t) => <li>{t}</li>)}
       </ul>
