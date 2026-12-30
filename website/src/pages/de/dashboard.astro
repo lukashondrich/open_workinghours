@@ -8,6 +8,7 @@ const API_BASE = import.meta.env.PUBLIC_API_URL || 'https://api.openworkinghours
 // Snapshot of real production counts as of 2026-12-27 (demo account excluded; hospitals = directory picks only, 2 matched hand-typed names left out; from video-lab/scripts/traction-figures.py), hardcoded
 // until the dashboard endpoints are rewritten. Keep in sync with ../dashboard.astro.
 const stats = {
+  asOf: '27. Dezember 2026', // date of this snapshot, shown under the section heading
   contributors: '70+',
   statesRepresented: 14,
   hospitals: 21,
@@ -56,12 +57,12 @@ const stats = {
     <div class="max-w-5xl mx-auto px-4 sm:px-6">
       <h2 class="text-stone-900 mb-2">Abdeckungsstatus</h2>
       <p class="text-stone-600 mb-8">
-        Wo Beitragende registriert sind und wie nah jede Region an der ersten veröffentlichten Statistik ist.
+        Stand: {stats.asOf}
       </p>
 
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <!-- Map Container -->
-        <div class="lg:col-span-2 bg-stone-50 rounded-xl p-6 min-h-[400px]" id="map-container">
+        <div class="lg:col-span-2 bg-white border border-stone-200 rounded-xl p-6 sm:p-8 flex flex-col justify-center" id="map-container">
           <InteractiveMap client:load locale="de" coverage={stats.coverage} />
         </div>
 
