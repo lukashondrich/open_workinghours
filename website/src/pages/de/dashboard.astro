@@ -91,88 +91,17 @@ const stats = {
             </div>
           </div>
 
-          <div class="bg-white border border-stone-200 rounded-xl p-6">
-            <div class="flex items-baseline justify-between mb-1">
-              <p class="text-sm font-medium text-stone-500 uppercase tracking-wide">Veröffentlichte Statistiken</p>
-              <p class="text-3xl font-semibold text-stone-900">{stats.statsPublished}</p>
-            </div>
+          <div class="bg-white border border-stone-200 rounded-xl p-5">
+            <p class="text-xs font-medium text-stone-500 uppercase tracking-wide mb-1">Veröffentlichte Statistiken</p>
+            <p class="text-3xl font-semibold text-stone-900 mb-2">{stats.statsPublished}</p>
             <p class="text-sm text-stone-600">
-              Gruppenstatistiken werden nur veröffentlicht, wenn eine Gruppe die Mindestgröße von 5 erreicht und die
-              weiteren Schutzbedingungen erfüllt, die unter <a href="#method" class="underline">So schützen wir Ihre Daten</a> beschrieben sind.
+              Statistiken werden erst veröffentlicht, wenn genug Daten für den Schutz der Anonymität vorliegen
+              und die Veröffentlichung rechtssicher ist.
             </p>
           </div>
         </div>
       </div>
 
-    </div>
-  </section>
-
-  <!-- What Becomes Possible Section -->
-  <section class="py-12 sm:py-16 bg-stone-50" id="insights">
-    <div class="max-w-5xl mx-auto px-4 sm:px-6">
-      <h2 class="text-stone-900 mb-2">Geplante Statistiken</h2>
-      <p class="text-stone-600 mb-8">
-        Drei aggregierte Kennzahlen, veröffentlicht je Bundesland und Berufsgruppe, sobald eine Gruppe die Schwelle erreicht.
-      </p>
-
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <!-- Overtime Trends -->
-        <div class="bg-white rounded-xl p-6 border border-stone-200 opacity-60">
-          <div class="h-32 bg-stone-100 rounded-lg mb-4 flex items-center justify-center">
-            <svg class="w-12 h-12 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-stone-900 mb-2">Wöchentliche Überstunden</h3>
-          <p class="text-sm text-stone-600 mb-4">Durchschnittliche Arbeitszeit über den Dienstplan hinaus, je Gruppe und Woche.</p>
-          <span class="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
-            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
-            </svg>
-            Erfordert mindestens 5 Beitragende pro Gruppe
-          </span>
-        </div>
-
-        <!-- Planned vs Actual -->
-        <div class="bg-white rounded-xl p-6 border border-stone-200 opacity-60">
-          <div class="h-32 bg-stone-100 rounded-lg mb-4 flex items-center justify-center">
-            <svg class="w-12 h-12 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-stone-900 mb-2">Geplante vs. tatsächliche Stunden</h3>
-          <p class="text-sm text-stone-600 mb-4">Geplante und erfasste Wochenstunden nebeneinander.</p>
-          <span class="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
-            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
-            </svg>
-            Erfordert mindestens 5 Beitragende pro Gruppe
-          </span>
-        </div>
-
-        <!-- Regional Comparison -->
-        <div class="bg-white rounded-xl p-6 border border-stone-200 opacity-60">
-          <div class="h-32 bg-stone-100 rounded-lg mb-4 flex items-center justify-center">
-            <svg class="w-12 h-12 text-stone-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <h3 class="font-semibold text-stone-900 mb-2">Regionaler Vergleich</h3>
-          <p class="text-sm text-stone-600 mb-4">Dieselben Kennzahlen im Vergleich der Bundesländer, mit Konfidenzintervallen.</p>
-          <span class="inline-flex items-center gap-1 text-xs font-medium text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
-            <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
-              <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
-            </svg>
-            Erfordert mindestens 5 Beitragende pro Gruppe
-          </span>
-        </div>
-      </div>
-
-      <div class="text-center mt-8">
-        <a href="#download" class="btn-primary">
-          Helfen Sie mit, Auswertungen für Ihre Region freizuschalten
-        </a>
-      </div>
     </div>
   </section>
 
